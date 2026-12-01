@@ -51,6 +51,7 @@ See [architecture](docs/architecture.md), [data model](docs/data-model.md), [met
 | [0011](docs/adr/0011-model-selection-champion-challenger.md) | Three models, rolling-origin backtest, simplest champion within tolerance | Accepted |
 | [0012](docs/adr/0012-decision-layer.md) | Alert rules as code and playbooks per technical role | Accepted |
 | [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Proposed |
+| [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Proposed |
 
 ## What the predictive layer found
 
