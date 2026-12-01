@@ -104,3 +104,76 @@ def test_agent_lists_every_measure_and_flags_experimental(parts):
     certified, experimental = text.split("## Experimental measures", 1)
     for m in ms:
         assert f"| {m['name']} |" in (certified if m["status"] == "certified" else experimental)
+
+
+def _model_measures(parts):
+    spec, catalogue, _ = parts
+    from decisions import build as decisions_build
+
+    ms = build.measures(catalogue, spec)
+    rules, _ = decisions_build.load(catalogue=catalogue)
+    return ms + build.alert_measures(rules, ms)
+
+
+def test_one_alert_measure_per_rule_on_a_catalogue_metric(parts):
+    alerts = {m["rule_id"]: m for m in _model_measures(parts) if m.get("kind") == "alert"}
+    assert set(alerts) == {
+        "farm_gate_shock",
+        "margin_squeeze",
+        "margin_expansion",
+        "food_inflation_premium",
+    }
+    shock = alerts["farm_gate_shock"]["expression"]
+    assert "VAR v = [Farm-gate price change]" in shock
+    assert shock[-1].startswith("IF ( COUNTROWS ( diamond_country_year ) = 1")
+    assert 'ABS ( v ) >= 20, "high", ABS ( v ) >= 10, "medium"' in shock[-1]
+
+
+def test_alert_measure_reading_an_unknown_measure_fails_the_build(parts):
+    spec, _, schemas = parts
+    ms = _model_measures(parts)
+    alert = next(m for m in ms if m.get("kind") == "alert")
+    alert["expression"][2] = "VAR v = [Not a measure]"
+    with pytest.raises(build.ModelError, match="Not a measure"):
+        build.validate(spec, schemas, ms)
+
+
+def test_alert_measures_classify_exactly_like_the_published_alerts(parts):
+    """Parity: the DAX conditions, evaluated row by row, reproduce decision_alert."""
+    from tests.test_transform import es, wb
+    from transform import run_local
+
+    eurostat = []
+    for geo, farm, shelf in [
+        ("ES", [100, 125, 131, 118], [100, 103, 112, 121]),
+        ("FR", [100, 108, 115, 116], [100, 104, 116, 117]),
+        ("DE", [100, 99, 92, 93], [100, 102, 110, 111]),
+    ]:
+        for year, f, c in zip(range(2020, 2024), farm, shelf, strict=True):
+            eurostat += [es("apri_pi_outa", geo, year, f), es("prc_hicp_aind", geo, year, c)]
+    infl = [wb(iso, y, 2.0) for iso in ("ESP", "FRA", "DEU") for y in range(2021, 2024)]
+    con = run_local.build(infl, eurostat)
+    published = {
+        (r, c, y): s
+        for r, c, y, s in con.execute(
+            "SELECT rule_id, country_iso3, year, severity FROM decision_alert "
+            "WHERE category = 'market'"
+        ).fetchall()
+    }
+    computed = {}
+    for m in _model_measures(parts):
+        if m.get("kind") != "alert":
+            continue
+        rows = con.execute(
+            f"SELECT country_iso3, year, {m['metric']} FROM diamond_country_year"
+        ).fetchall()
+        for country, year, v in rows:
+            if v is None:
+                continue
+            for lv in m["levels"]:
+                cond = build._dax_condition(lv["when"]).replace("ABS ( v )", "abs(v)")
+                if eval(cond, {"abs": abs}, {"v": v}):  # condition passed the grammar check
+                    computed[(m["rule_id"], country, year)] = lv["severity"]
+                    break
+    assert len(set(published.values())) == 2  # both severities exercised
+    assert computed == published

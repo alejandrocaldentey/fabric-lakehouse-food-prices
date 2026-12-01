@@ -107,6 +107,70 @@ table diamond_country_year
 
 		annotation catalogue_status = certified
 
+	/// Severity of the farm_gate_shock alert on Farm-gate price change: high, medium or blank. Same thresholds as the published alerts (decisions/rules.yaml).
+	measure 'Farm-gate price shock alert' =
+			// farm_gate_shock · thresholds on producer_price_change_pct · decisions/rules.yaml
+			// Defined at the grain only: blank unless exactly one country and year is selected.
+			VAR v = [Farm-gate price change]
+			RETURN
+			IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), ABS ( v ) >= 20, "high", ABS ( v ) >= 10, "medium" ) )
+		displayFolder: Alerts
+		lineageTag: c6d8a1d6-9927-5658-9c01-420ef7ae39d8
+
+		annotation catalogue_metric = producer_price_change_pct
+
+		annotation catalogue_status = certified
+
+		annotation alert_rule = farm_gate_shock
+
+	/// Severity of the margin_squeeze alert on Consumer vs farm-gate gap: high, medium or blank. Same thresholds as the published alerts (decisions/rules.yaml).
+	measure 'Downstream margin squeeze alert' =
+			// margin_squeeze · thresholds on food_price_gap_pp · decisions/rules.yaml
+			// Defined at the grain only: blank unless exactly one country and year is selected.
+			VAR v = [Consumer vs farm-gate gap]
+			RETURN
+			IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v <= -10, "high", v <= -5, "medium" ) )
+		displayFolder: Alerts
+		lineageTag: 7680d202-3d84-5fd8-831e-02c6a17fdd0a
+
+		annotation catalogue_metric = food_price_gap_pp
+
+		annotation catalogue_status = certified
+
+		annotation alert_rule = margin_squeeze
+
+	/// Severity of the margin_expansion alert on Consumer vs farm-gate gap: high, medium or blank. Same thresholds as the published alerts (decisions/rules.yaml).
+	measure 'Shelf prices outrunning farm-gate alert' =
+			// margin_expansion · thresholds on food_price_gap_pp · decisions/rules.yaml
+			// Defined at the grain only: blank unless exactly one country and year is selected.
+			VAR v = [Consumer vs farm-gate gap]
+			RETURN
+			IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v >= 10, "high", v >= 5, "medium" ) )
+		displayFolder: Alerts
+		lineageTag: 98779bc6-33e5-5409-aea1-4d53969dca57
+
+		annotation catalogue_metric = food_price_gap_pp
+
+		annotation catalogue_status = certified
+
+		annotation alert_rule = margin_expansion
+
+	/// Severity of the food_inflation_premium alert on Food inflation premium: high, medium or blank. Same thresholds as the published alerts (decisions/rules.yaml).
+	measure 'Food outpacing the basket alert' =
+			// food_inflation_premium · thresholds on food_inflation_premium_pp · decisions/rules.yaml
+			// Defined at the grain only: blank unless exactly one country and year is selected.
+			VAR v = [Food inflation premium]
+			RETURN
+			IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v >= 6, "high", v >= 3, "medium" ) )
+		displayFolder: Alerts
+		lineageTag: de3d22bf-72f0-5f9c-94ca-7e8051531b25
+
+		annotation catalogue_metric = food_inflation_premium_pp
+
+		annotation catalogue_status = certified
+
+		annotation alert_rule = food_inflation_premium
+
 	column country_iso3
 		dataType: string
 		isHidden

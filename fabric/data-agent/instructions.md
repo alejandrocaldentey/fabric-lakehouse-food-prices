@@ -35,6 +35,17 @@ You answer questions about how farm-gate (producer) price changes reach consumer
 |---|---|---|
 | Pass-through ratio (1-year lag) | ratio | Consumer food price change this year per point of farm-gate change last year. Undefined when last year's farm-gate change was under 1 point, where the ratio explodes. Defined at the grain only: blank unless exactly one country and year is selected. |
 
+## Alert thresholds
+
+The thresholds below are the ones the platform uses to publish alerts. When a question asks whether a value is a shock, high, unusual or worrying, answer with the alert measure for one country and year and quote its threshold. Never apply a threshold of your own, and never compare an average of several countries or years with these thresholds.
+
+| Alert measure | Tests | Thresholds |
+|---|---|---|
+| Farm-gate price shock alert | Farm-gate price change | high when ABS(Farm-gate price change) >= 20, medium when ABS(Farm-gate price change) >= 10 |
+| Downstream margin squeeze alert | Consumer vs farm-gate gap | high when Consumer vs farm-gate gap <= -10, medium when Consumer vs farm-gate gap <= -5 |
+| Shelf prices outrunning farm-gate alert | Consumer vs farm-gate gap | high when Consumer vs farm-gate gap >= 10, medium when Consumer vs farm-gate gap >= 5 |
+| Food outpacing the basket alert | Food inflation premium | high when Food inflation premium >= 6, medium when Food inflation premium >= 3 |
+
 ## Dimensions
 
 - `dim_country[country_name]` for countries; `diamond_country_year[year]` for years.

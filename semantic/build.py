@@ -3,6 +3,7 @@
 Inputs, none of them repeated here:
   semantic/model.yaml      which tables, relationships, hidden columns and number formats
   metrics/metrics.yaml     every measure: name, description, unit, status and rollup (ADR 0006)
+  decisions/rules.yaml     alert thresholds on certified metrics, as severity measures (ADR 0014)
   transform/sql/*.sql      the column types, read from the tables the pipeline really builds
 
 Outputs:
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import yaml
 
+from decisions import build as decisions_build
 from metrics import build as metrics_build
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +55,7 @@ _TYPES = {
 }
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _DAX_COLUMN_REF = re.compile(r"\b([a-z_][a-z0-9_]*)\[([a-z_][a-z0-9_]*)\]")
+_DAX_MEASURE_REF = re.compile(r"(?<![A-Za-z0-9_])\[([^\]]+)\]")
 
 
 class ModelError(ValueError):
@@ -126,6 +129,63 @@ def measures(catalogue: dict, spec: dict) -> list[dict]:
     return out
 
 
+def _dax_condition(when: str) -> str:
+    """One portable comparison (decisions.build.CONDITION) as DAX over the variable `v`."""
+    c = decisions_build.CONDITION.match(when)
+    arg = "ABS ( v )" if c["arg"].startswith("ABS") else "v"
+    return f"{arg} {c['op']} {c['num']}"
+
+
+def alert_measures(rules: list[dict], metric_measures: list[dict]) -> list[dict]:
+    """One severity measure per rule that tests a catalogue metric.
+
+    The thresholds are the ones the pipeline uses to write decision_alert, so a report or the
+    data agent that asks "is this a shock?" gets the same answer as the published alerts.
+    """
+    by_metric = {m["metric"]: m for m in metric_measures}
+    out = []
+    for r in rules:
+        if "metric" not in r:
+            continue
+        if r.get("filter"):
+            raise ModelError(f"rule {r['id']}: filtered rules have no severity measure yet")
+        base = by_metric[r["metric"]]
+        branches = ", ".join(
+            f'{_dax_condition(lv["when"])}, "{lv["severity"]}"' for lv in r["levels"]
+        )
+        rule = "Defined at the grain only: blank unless exactly one country and year is selected."
+        out.append(
+            {
+                "kind": "alert",
+                "name": f"{r['label']} alert",
+                "metric": r["metric"],
+                "rule_id": r["id"],
+                "levels": r["levels"],
+                "base": base["name"],
+                "status": "certified",
+                "unit": "severity",
+                "description": (
+                    f"Severity of the {r['id']} alert on {base['name']}: high, medium or blank. "
+                    "Same thresholds as the published alerts (decisions/rules.yaml)."
+                ),
+                "rule": rule,
+                "expression": [
+                    f"// {r['id']} · thresholds on {r['metric']} · decisions/rules.yaml",
+                    f"// {rule}",
+                    f"VAR v = [{base['name']}]",
+                    "RETURN",
+                    (
+                        "IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), "
+                        f"SWITCH ( TRUE (), {branches} ) )"
+                    ),
+                ],
+                "format": None,
+                "folder": "Alerts",
+            }
+        )
+    return out
+
+
 def validate(spec: dict, schemas: dict, model_measures: list[dict]) -> None:
     """Fail the build on anything Fabric would reject or that would silently break a measure."""
     names = [m["name"] for m in model_measures]
@@ -151,6 +211,10 @@ def validate(spec: dict, schemas: dict, model_measures: list[dict]) -> None:
         for table, col in _DAX_COLUMN_REF.findall(body):
             if table not in schemas or col not in {c for c, _ in schemas[table]}:
                 raise ModelError(f"measure {m['name']!r} reads {table}[{col}], not in the model")
+        bare = _DAX_COLUMN_REF.sub("", body)
+        for ref in _DAX_MEASURE_REF.findall(bare):
+            if ref not in names:
+                raise ModelError(f"measure {m['name']!r} reads [{ref}], which is not a measure")
 
 
 # ---------------------------------------------------------------- TMDL rendering
@@ -177,16 +241,19 @@ def render_table(table: str, conf: dict, cols, catalogue: dict, model_measures, 
             lines += _description(m["description"], "\t")
             lines.append(f"\tmeasure {quote(m['name'])} =")
             lines += [f"\t\t\t{line}" for line in m["expression"]]
+            key = ("alert", m["rule_id"]) if m.get("kind") == "alert" else (m["metric"],)
+            lines += [f"\t\tformatString: {m['format']}"] if m["format"] else []
             lines += [
-                f"\t\tformatString: {m['format']}",
                 f"\t\tdisplayFolder: {m['folder']}",
-                f"\t\tlineageTag: {tag(spec['name'], 'measure', m['metric'])}",
+                f"\t\tlineageTag: {tag(spec['name'], 'measure', *key)}",
                 "",
                 f"\t\tannotation catalogue_metric = {m['metric']}",
                 "",
                 f"\t\tannotation catalogue_status = {m['status']}",
                 "",
             ]
+            if m.get("kind") == "alert":
+                lines += [f"\t\tannotation alert_rule = {m['rule_id']}", ""]
     col_desc = {c: v.get("description") for c, v in conf.get("columns", {}).items()}
     for name, dtype in cols:
         desc = col_desc.get(name) or metric_desc.get(name)
@@ -297,13 +364,22 @@ def render_item(spec: dict, catalogue: dict, schemas: dict, model_measures) -> d
 
 
 def render_agent(model_measures: list[dict], spec: dict) -> str:
-    certified = [m for m in model_measures if m["status"] == "certified"]
-    experimental = [m for m in model_measures if m["status"] == "experimental"]
+    alerts = [m for m in model_measures if m.get("kind") == "alert"]
+    plain = [m for m in model_measures if m.get("kind") != "alert"]
+    certified = [m for m in plain if m["status"] == "certified"]
+    experimental = [m for m in plain if m["status"] == "experimental"]
 
     def rows(ms):
         return "\n".join(
             f"| {m['name']} | {m['unit']} | {m['description']} {m['rule']} |" for m in ms
         )
+
+    def thresholds(m):
+        return ", ".join(
+            f"{lv['severity']} when {lv['when'].format(value=m['base'])}" for lv in m["levels"]
+        )
+
+    alert_rows = "\n".join(f"| {m['name']} | {m['base']} | {thresholds(m)} |" for m in alerts)
 
     return f"""# Data agent instructions
 
@@ -343,6 +419,17 @@ comes from; do not speculate about causes the data do not show.
 | Measure | Unit | Meaning |
 |---|---|---|
 {rows(experimental)}
+
+## Alert thresholds
+
+The thresholds below are the ones the platform uses to publish alerts. When a question asks \
+whether a value is a shock, high, unusual or worrying, answer with the alert measure for one \
+country and year and quote its threshold. Never apply a threshold of your own, and never compare \
+an average of several countries or years with these thresholds.
+
+| Alert measure | Tests | Thresholds |
+|---|---|---|
+{alert_rows}
 
 ## Dimensions
 
@@ -391,7 +478,7 @@ def render_doc(spec: dict, schemas: dict, model_measures: list[dict]) -> str:
     ]
     for m in model_measures:
         dax = " ".join(line for line in m["expression"] if not line.startswith("//"))
-        fmt = m["format"].replace("|", "\\|")
+        fmt = (m["format"] or "text").replace("|", "\\|")
         lines.append(f"| {m['name']} | {m['folder']} | `{fmt}` | `{dax}` |")
     return "\n".join(lines) + "\n"
 
@@ -404,6 +491,8 @@ def outputs() -> dict[Path, str]:
     catalogue = metrics_build.load()
     schemas = table_schemas(list(spec["tables"]))
     model_measures = measures(catalogue, spec)
+    rules, _ = decisions_build.load(catalogue=catalogue)
+    model_measures += alert_measures(rules, model_measures)
     validate(spec, schemas, model_measures)
     files = render_item(spec, catalogue, schemas, model_measures)
     files[AGENT_OUT] = render_agent(model_measures, spec)

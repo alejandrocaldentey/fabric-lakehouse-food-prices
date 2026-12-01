@@ -31,3 +31,7 @@ Generated from [`semantic/model.yaml`](../semantic/model.yaml), the [metric cata
 | Consumer food price level | Certified | `0.0` | `AVERAGE ( diamond_country_year[consumer_food_price_index] )` |
 | Headline inflation | Certified | `0.0"%"` | `AVERAGE ( diamond_country_year[headline_inflation_pct] )` |
 | Food inflation premium | Certified | `+0.0" pp";-0.0" pp";0.0" pp"` | `AVERAGE ( diamond_country_year[food_inflation_premium_pp] )` |
+| Farm-gate price shock alert | Alerts | `text` | `VAR v = [Farm-gate price change] RETURN IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), ABS ( v ) >= 20, "high", ABS ( v ) >= 10, "medium" ) )` |
+| Downstream margin squeeze alert | Alerts | `text` | `VAR v = [Consumer vs farm-gate gap] RETURN IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v <= -10, "high", v <= -5, "medium" ) )` |
+| Shelf prices outrunning farm-gate alert | Alerts | `text` | `VAR v = [Consumer vs farm-gate gap] RETURN IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v >= 10, "high", v >= 5, "medium" ) )` |
+| Food outpacing the basket alert | Alerts | `text` | `VAR v = [Food inflation premium] RETURN IF ( COUNTROWS ( diamond_country_year ) = 1 && NOT ISBLANK ( v ), SWITCH ( TRUE (), v >= 6, "high", v >= 3, "medium" ) )` |
