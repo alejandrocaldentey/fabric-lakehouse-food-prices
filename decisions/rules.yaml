@@ -1,9 +1,14 @@
 # Alert rules (ADR 0012). `python -m decisions.build` turns them into
 # transform/sql/09_decision_alert.sql and docs/decisions.md.
 #
-# Country rules test `a` = decision_alert_input (one row per country and year).
-# Platform rules test `m` = the champion row of ml_model_registry.
-# `levels` are checked in order; the first that matches sets the severity.
+# Each rule tests either
+#   metric: a certified metric of metrics/metrics.yaml, by name (ADR 0014). The threshold then
+#           travels with the metric: same number in the pipeline, the semantic model and the docs.
+#   value:  an expression over inputs that are not catalogue metrics. Country rules read
+#           `a` = decision_alert_input (one row per country and year); platform rules read
+#           `m` = the champion row of ml_model_registry.
+# `levels` are checked in order; the first that matches sets the severity. Each `when` is one
+# comparison of {value} or ABS({value}) with a number, so it renders identically in SQL and DAX.
 # Thresholds live here, versioned and reviewed, never inside a dashboard.
 
 rules:
@@ -11,7 +16,7 @@ rules:
     label: Farm-gate price shock
     category: market
     scope: country
-    value: a.producer_price_change_pct
+    metric: producer_price_change_pct
     unit: "%"
     levels:
       - { severity: high, when: "ABS({value}) >= 20" }
@@ -22,7 +27,7 @@ rules:
     label: Downstream margin squeeze
     category: market
     scope: country
-    value: a.food_price_gap_pp
+    metric: food_price_gap_pp
     unit: pp
     levels:
       - { severity: high, when: "{value} <= -10" }
@@ -33,7 +38,7 @@ rules:
     label: Shelf prices outrunning farm-gate
     category: market
     scope: country
-    value: a.food_price_gap_pp
+    metric: food_price_gap_pp
     unit: pp
     levels:
       - { severity: high, when: "{value} >= 10" }
@@ -44,7 +49,7 @@ rules:
     label: Food outpacing the basket
     category: market
     scope: country
-    value: a.food_inflation_premium_pp
+    metric: food_inflation_premium_pp
     unit: pp
     levels:
       - { severity: high, when: "{value} >= 6" }

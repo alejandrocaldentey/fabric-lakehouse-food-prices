@@ -42,3 +42,51 @@ def test_playbook_tables_have_as_many_header_cells_as_row_cells():
             while j < len(doc) and doc[j].startswith("|"):
                 assert doc[j].count("|") - doc[j].count("\\|") == width, doc[j]
                 j += 1
+
+
+def _rules_file(tmp_path, mutate):
+    import yaml
+
+    raw = yaml.safe_load(build.RULES.read_text())
+    mutate(raw["rules"])
+    path = tmp_path / "rules.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    return path
+
+
+def test_market_rules_read_certified_catalogue_metrics():
+    rules, _ = build.load()
+    bound = {r["id"]: r["metric"] for r in rules if "metric" in r}
+    assert bound == {
+        "farm_gate_shock": "producer_price_change_pct",
+        "margin_squeeze": "food_price_gap_pp",
+        "margin_expansion": "food_price_gap_pp",
+        "food_inflation_premium": "food_inflation_premium_pp",
+    }
+    assert all(r["value"] == f"a.{r['metric']}" for r in rules if "metric" in r)
+
+
+def test_rule_on_unknown_metric_is_rejected(tmp_path):
+    path = _rules_file(tmp_path, lambda rs: rs[0].update(metric="no_such_metric"))
+    with pytest.raises(build.RuleError, match="not in metrics"):
+        build.load(rules_path=path)
+
+
+def test_threshold_on_experimental_metric_is_rejected(tmp_path):
+    # pass_through_ratio_lag1 is experimental: no alert may rest on it until it is certified
+    path = _rules_file(tmp_path, lambda rs: rs[0].update(metric="pass_through_ratio_lag1"))
+    with pytest.raises(build.RuleError, match="certified"):
+        build.load(rules_path=path)
+
+
+def test_rule_with_both_metric_and_value_is_rejected(tmp_path):
+    path = _rules_file(tmp_path, lambda rs: rs[0].update(value="a.year"))
+    with pytest.raises(build.RuleError, match="exactly one"):
+        build.load(rules_path=path)
+
+
+@pytest.mark.parametrize("when", ["{value} >= 1 AND {value} < 5", "LOG({value}) > 1", "{value}"])
+def test_conditions_outside_the_portable_grammar_are_rejected(tmp_path, when):
+    path = _rules_file(tmp_path, lambda rs: rs[0]["levels"][0].update(when=when))
+    with pytest.raises(build.RuleError, match="one comparison"):
+        build.load(rules_path=path)

@@ -6,10 +6,10 @@ Generated from [`decisions/rules.yaml`](../decisions/rules.yaml) and [`decisions
 
 | Rule | Category | Tests | High | Medium |
 |---|---|---|---|---|
-| `farm_gate_shock` Farm-gate price shock | market | `a.producer_price_change_pct` | `ABS(value) >= 20` | `ABS(value) >= 10` |
-| `margin_squeeze` Downstream margin squeeze | market | `a.food_price_gap_pp` | `value <= -10` | `value <= -5` |
-| `margin_expansion` Shelf prices outrunning farm-gate | market | `a.food_price_gap_pp` | `value >= 10` | `value >= 5` |
-| `food_inflation_premium` Food outpacing the basket | market | `a.food_inflation_premium_pp` | `value >= 6` | `value >= 3` |
+| `farm_gate_shock` Farm-gate price shock | market | [`producer_price_change_pct`](metrics.md) | `ABS(value) >= 20` | `ABS(value) >= 10` |
+| `margin_squeeze` Downstream margin squeeze | market | [`food_price_gap_pp`](metrics.md) | `value <= -10` | `value <= -5` |
+| `margin_expansion` Shelf prices outrunning farm-gate | market | [`food_price_gap_pp`](metrics.md) | `value >= 10` | `value >= 5` |
+| `food_inflation_premium` Food outpacing the basket | market | [`food_inflation_premium_pp`](metrics.md) | `value >= 6` | `value >= 3` |
 | `forecast_food_inflation` High food inflation forecast | forecast | `a.forecast_next_pct` | `value >= 6` | `value >= 4` |
 | `data_stale` Country data behind the frontier | data | `a.years_behind` | `value >= 2` | `value >= 1` |
 | `model_drift` Forecast model drift | model | `m.mae_recent / NULLIF(m.mae, 0)` | `value >= 2` | `value >= 1.5` |

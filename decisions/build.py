@@ -7,10 +7,13 @@ python -m decisions.build --check  # fail if they are out of date (used in CI)
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 import yaml
+
+from metrics import build as metrics_build
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "decisions" / "rules.yaml"
@@ -23,14 +26,42 @@ CATEGORIES = {"market", "forecast", "data", "model"}
 EXPOSURES = {"cost", "price", "volume", "trust"}
 PLAY_FIELDS = {"question", "data", "kpi", "horizon", "exposure"}
 
+# One comparison per level, so the same condition renders as SQL here and as DAX in the
+# semantic model (semantic/build.py) without a translator that could drift.
+CONDITION = re.compile(
+    r"^(?P<arg>ABS\(\{value\}\)|\{value\})\s*(?P<op>>=|<=|>|<)\s*(?P<num>-?\d+(\.\d+)?)$"
+)
+
 
 class RuleError(ValueError):
     pass
 
 
-def load() -> tuple[list[dict], dict]:
-    rules = yaml.safe_load(RULES.read_text())["rules"]
-    books = yaml.safe_load(PLAYBOOKS.read_text())
+def bind_metric(r: dict, catalogue: dict) -> None:
+    """Resolve `metric:` to the Diamond column; only certified metrics may carry thresholds."""
+    if ("metric" in r) == ("value" in r):
+        raise RuleError(f"rule {r['id']}: give exactly one of `metric` or `value`")
+    if "metric" not in r:
+        return
+    if r["scope"] != "country":
+        raise RuleError(f"rule {r['id']}: only country rules can test a catalogue metric")
+    metrics = {m["name"]: m for m in catalogue["metrics"]}
+    m = metrics.get(r["metric"])
+    if m is None:
+        raise RuleError(f"rule {r['id']}: {r['metric']!r} is not in metrics/metrics.yaml")
+    if m["status"] != "certified":
+        raise RuleError(
+            f"rule {r['id']}: {r['metric']!r} is {m['status']}; thresholds need a certified metric"
+        )
+    r["value"] = f"a.{r['metric']}"
+
+
+def load(
+    rules_path: Path = RULES, playbooks_path: Path = PLAYBOOKS, catalogue: dict | None = None
+) -> tuple[list[dict], dict]:
+    rules = yaml.safe_load(rules_path.read_text())["rules"]
+    books = yaml.safe_load(playbooks_path.read_text())
+    catalogue = catalogue or metrics_build.load()
     roles = {r["id"] for r in books["roles"]}
     ids = set()
     for r in rules:
@@ -39,6 +70,13 @@ def load() -> tuple[list[dict], dict]:
         ids.add(r["id"])
         if r["category"] not in CATEGORIES or r["scope"] not in {"country", "platform"}:
             raise RuleError(f"rule {r['id']}: bad category or scope")
+        bind_metric(r, catalogue)
+        for lv in r["levels"]:
+            if not CONDITION.match(lv["when"]):
+                raise RuleError(
+                    f"rule {r['id']}: condition {lv['when']!r} must be one comparison of "
+                    "{value} or ABS({value}) with a number"
+                )
         if [lv["severity"] for lv in r["levels"]] != [
             s for s in SEVERITIES if s in {lv["severity"] for lv in r["levels"]}
         ]:
@@ -117,8 +155,9 @@ def render_doc(rules: list[dict], books: dict) -> str:
     ]
     for r in rules:
         lv = {x["severity"]: x["when"].format(value="value") for x in r["levels"]}
+        tests = f"[`{r['metric']}`](metrics.md)" if "metric" in r else f"`{r['value']}`"
         lines.append(
-            f"| `{r['id']}` {r['label']} | {r['category']} | `{r['value']}` | "
+            f"| `{r['id']}` {r['label']} | {r['category']} | {tests} | "
             f"`{lv.get('high', '-')}` | `{lv.get('medium', '-')}` |"
         )
     lines += ["", "## Roles", ""]
