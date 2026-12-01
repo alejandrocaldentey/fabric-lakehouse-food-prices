@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "metrics" / "metrics.yaml"
 SQL_OUT = ROOT / "transform" / "sql" / "07_diamond_country_year.sql"
 DOC_OUT = ROOT / "docs" / "metrics.md"
+# Read as plain YAML (not through decisions.build, which imports this module): the catalogue
+# doc shows the thresholds; decisions.build validates them against the catalogue (ADR 0014).
+RULES = ROOT / "decisions" / "rules.yaml"
 
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 STATUSES = {"certified", "experimental", "deprecated"}
@@ -70,7 +73,12 @@ LEFT JOIN c
 """
 
 
-def render_doc(catalogue: dict) -> str:
+def thresholds_by_metric(rules_path: Path = RULES) -> list[tuple[str, dict]]:
+    rules = yaml.safe_load(rules_path.read_text())["rules"]
+    return [(r["metric"], r) for r in rules if r.get("metric")]
+
+
+def render_doc(catalogue: dict, thresholds: list[tuple[str, dict]] | None = None) -> str:
     lines = [
         "# Metric catalogue",
         "",
@@ -89,6 +97,27 @@ def render_doc(catalogue: dict) -> str:
             f"| `{m['name']}` | {m['label']} | {m['unit']} | {m['status']} | "
             f"{ROLLUP_LABELS[m['rollup']]} | {m['description']}<br>`{expr}` | {m['owner']} |"
         )
+    if thresholds:
+        lines += [
+            "",
+            "## Alert thresholds",
+            "",
+            (
+                "Set in [`decisions/rules.yaml`](../decisions/rules.yaml) and applied at the grain "
+                "(one country and year). The same numbers write the published alerts and the "
+                "severity measures of the [semantic model](semantic-model.md) "
+                "([ADR 0014](adr/0014-alert-thresholds-on-catalogue-metrics.md))."
+            ),
+            "",
+            "| Metric | Alert | High | Medium |",
+            "|---|---|---|---|",
+        ]
+        for metric, r in thresholds:
+            lv = {x["severity"]: x["when"].format(value="value") for x in r["levels"]}
+            lines.append(
+                f"| `{metric}` | `{r['id']}` {r['label']} | `{lv.get('high', '-')}` | "
+                f"`{lv.get('medium', '-')}` |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -97,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="fail if generated files are stale")
     args = parser.parse_args(argv)
     catalogue = load()
-    outputs = {SQL_OUT: render_sql(catalogue), DOC_OUT: render_doc(catalogue)}
+    doc = render_doc(catalogue, thresholds_by_metric())
+    outputs = {SQL_OUT: render_sql(catalogue), DOC_OUT: doc}
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if args.check:
         for p in stale:
