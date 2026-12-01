@@ -30,3 +30,15 @@ def test_market_rules_fire_with_the_right_severity():
     assert fired["farm_gate_shock"] == ("high", pytest.approx(25.0))
     assert fired["margin_squeeze"] == ("high", pytest.approx(-22.0))
     assert "margin_expansion" not in fired
+
+
+def test_playbook_tables_have_as_many_header_cells_as_row_cells():
+    rules, books = build.load()
+    doc = build.render_doc(rules, books).splitlines()
+    for i, line in enumerate(doc):
+        if line.startswith("| Role |"):
+            width = line.count("|")
+            j = i + 1
+            while j < len(doc) and doc[j].startswith("|"):
+                assert doc[j].count("|") - doc[j].count("\\|") == width, doc[j]
+                j += 1

@@ -131,8 +131,8 @@ def render_doc(rules: list[dict], books: dict) -> str:
             "",
             f"## When `{r['id']}` fires",
             "",
-            "| Role | Business action | Data action | KPI | Horizon |",
-            "|---|---|---|---|---|",
+            "| Role | Business question | Data action | KPI | Horizon | P&L exposure |",
+            "|---|---|---|---|---|---|",
         ]
         for role_id, p in plays.items():
             lines.append(
