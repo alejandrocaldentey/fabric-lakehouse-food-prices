@@ -28,6 +28,7 @@ The question is how the four tables the model reads (`dim_country`, `dim_series`
 - **How:** one Delta overwrite per table. Readers keep the previous version until the commit lands; Direct Lake frames the new version.
 - **When:** job `load-onelake` of [`ci.yml`](../../.github/workflows/ci.yml), on `main`, after the live smoke test and after any deployment, and on the weekly schedule, so prod is refreshed with the demo.
 - **Safety:** every table is checked before any is written. An empty table (a failed or partial API call) or a column type the model cannot map without loss stops the load and leaves prod as it was.
+- **Check:** in the same job and with the same build, [`semantic/check.py`](../../semantic/check.py) refreshes the model, so Direct Lake frames the new versions, and compares it through the Execute Queries REST API: every certified measure for a sample of country-years against `diamond_country_year`, plus the rules above the grain (unweighted means, blank pass-through ratio, blank severities). A mismatch fails the job: green must mean the numbers in Power BI are right.
 - **Who:** the same Entra workload identity as `deploy-fabric` (environment `prod`, immutable OIDC subject, no secret), Contributor on the prod workspace only. Dev keeps no data: it is for authoring the model, not for testing numbers.
 
 ## Cost per scenario
