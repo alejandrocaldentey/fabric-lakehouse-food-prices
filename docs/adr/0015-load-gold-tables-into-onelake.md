@@ -1,6 +1,6 @@
 # ADR 0015 — Loading the model tables into OneLake: Delta written from CI
 
-- **Status:** Proposed
+- **Status:** Accepted — signed off by Alejandro Caldentey on 2026-12-03
 - **Date:** 2026-12-03
 - **Deciders:** Alejandro Caldentey
 

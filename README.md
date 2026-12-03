@@ -52,7 +52,7 @@ See [architecture](docs/architecture.md), [data model](docs/data-model.md), [met
 | [0012](docs/adr/0012-decision-layer.md) | Alert rules as code and playbooks per technical role | Accepted |
 | [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Accepted |
 | [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Accepted |
-| [0015](docs/adr/0015-load-gold-tables-into-onelake.md) | Model tables loaded into OneLake as Delta from CI, with the deployment identity | Proposed |
+| [0015](docs/adr/0015-load-gold-tables-into-onelake.md) | Model tables loaded into OneLake as Delta from CI, with the deployment identity | Accepted |
 
 ## What the predictive layer found
 
