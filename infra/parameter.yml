@@ -8,12 +8,12 @@
 # tests/test_infra.py fails if a find_value here drifts from semantic/model.yaml.
 
 find_replace:
-  - find_value: "00000000-0000-0000-0000-000000000000"  # semantic/model.yaml source.workspace_id
+  - find_value: "349131e8-c823-4956-a33e-be428988b1ff"  # semantic/model.yaml source.workspace_id
     replace_value:
       prod: "$workspace.$id"
     item_type: "SemanticModel"
 
-  - find_value: "00000000-0000-0000-0000-000000000001"  # semantic/model.yaml source.lakehouse_id
+  - find_value: "35b4cdc6-2345-4150-8616-1cd5e0e55e0d"  # semantic/model.yaml source.lakehouse_id
     replace_value:
       prod: "$items.Lakehouse.lh_food_prices.$id"
     item_type: "SemanticModel"

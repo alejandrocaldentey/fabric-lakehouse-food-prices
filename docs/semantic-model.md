@@ -2,7 +2,7 @@
 
 Generated from [`semantic/model.yaml`](../semantic/model.yaml), the [metric catalogue](metrics.md) and the column types of the tables the pipeline builds, by `python -m semantic.build` ([ADR 0013](adr/0013-direct-lake-semantic-model.md)).
 
-**Food price transmission** — Direct Lake on OneLake, lakehouse schema `dbo`. TMDL item: [`fabric/FoodPriceTransmission.SemanticModel/`](../fabric/FoodPriceTransmission.SemanticModel/).
+**Food price transmission** — Direct Lake on OneLake, lakehouse schema `dbo`. TMDL item: [`fabric/workspace/FoodPriceTransmission.SemanticModel/`](../fabric/workspace/FoodPriceTransmission.SemanticModel/).
 
 ## Tables
 

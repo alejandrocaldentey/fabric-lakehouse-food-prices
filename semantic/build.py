@@ -7,7 +7,7 @@ Inputs, none of them repeated here:
   transform/sql/*.sql      the column types, read from the tables the pipeline really builds
 
 Outputs:
-  fabric/FoodPriceTransmission.SemanticModel/   TMDL item folder for Fabric Git integration
+  fabric/workspace/FoodPriceTransmission.SemanticModel/   TMDL item, in the folder the dev workspace syncs
   fabric/data-agent/instructions.md             instructions for the Fabric data agent
   docs/semantic-model.md                        human-readable model reference
 
@@ -32,6 +32,8 @@ from metrics import build as metrics_build
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_SPEC = ROOT / "semantic" / "model.yaml"
 FABRIC_DIR = ROOT / "fabric"
+# Folder synced with the dev workspace by Fabric Git integration and deployed to prod by fabric-cicd (ADR 0002)
+WORKSPACE_DIR = FABRIC_DIR / "workspace"
 AGENT_OUT = FABRIC_DIR / "data-agent" / "instructions.md"
 DOC_OUT = ROOT / "docs" / "semantic-model.md"
 
@@ -72,7 +74,7 @@ def quote(name: str) -> str:
 
 
 def item_dir(spec: dict) -> Path:
-    return FABRIC_DIR / f"{spec['name']}.SemanticModel"
+    return WORKSPACE_DIR / f"{spec['name']}.SemanticModel"
 
 
 def table_schemas(tables: list[str]) -> dict[str, list[tuple[str, str]]]:
@@ -451,7 +453,7 @@ def render_doc(spec: dict, schemas: dict, model_measures: list[dict]) -> str:
         (
             f"**{spec['display_name']}** — Direct Lake on OneLake, lakehouse schema "
             f"`{spec['source']['schema']}`. TMDL item: "
-            f"[`fabric/{item_dir(spec).name}/`](../fabric/{item_dir(spec).name}/)."
+            f"[`{item_dir(spec).relative_to(ROOT).as_posix()}/`](../{item_dir(spec).relative_to(ROOT).as_posix()}/)."
         ),
         "",
         "## Tables",

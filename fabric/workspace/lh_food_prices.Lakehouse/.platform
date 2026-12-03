@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "lh_food_prices"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e0e55e0d-1cd5-8616-4150-234535b4cdc6"
+  }
+}
