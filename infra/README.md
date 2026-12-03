@@ -30,7 +30,7 @@ The deploy job is off until these steps are done.
 **Microsoft Entra ID**
 
 2. Register an application for the deployment (for example `gh-fabric-food-prices-deploy`). Create **no client secret**.
-3. Add a federated credential: scenario *GitHub Actions deploying Azure resources*, repository `alejandrocaldentey/fabric-lakehouse-food-prices`, entity *Environment*, name `prod`. The token subject is then `repo:alejandrocaldentey/fabric-lakehouse-food-prices:environment:prod`: only jobs running in the `prod` environment of this repo can sign in.
+3. Add a federated credential: scenario *GitHub Actions deploying Azure resources*, repository `alejandrocaldentey/fabric-lakehouse-food-prices`, entity *Environment*, name `prod`. Fill in the owner id (161498170) and repository id (1464287764): the token subject is then the immutable `repo:alejandrocaldentey@161498170/fabric-lakehouse-food-prices@1464287764:environment:prod`, so only jobs running in the `prod` environment of this exact repository can sign in, even if a repository with the same name is created later.
 4. Put its service principal in the security group of step 1.
 
 **Fabric workspaces**

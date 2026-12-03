@@ -1,6 +1,6 @@
 # ADR 0002 — CI/CD: two Fabric environments, Git integration for dev, fabric-cicd for prod
 
-- **Status:** Proposed — revises the version accepted on 2026-11-19
+- **Status:** Accepted — signed off by Alejandro Caldentey on 2026-12-03 (revises the version accepted on 2026-11-19)
 - **Date:** 2026-12-03
 - **Deciders:** Alejandro Caldentey
 
@@ -46,7 +46,7 @@ A constraint shapes question 2: the semantic model reads the lakehouse through a
 - **`dev` is the integration branch.** The dev workspace syncs with branch `dev`, folder `fabric/workspace/`. Changes reach `main` only through a pull request `dev → main`, which runs the full CI.
 - **Prod is deployed by `fabric-cicd`** in the `deploy-fabric` job of [`ci.yml`](../../.github/workflows/ci.yml): on `main`, after the tests, only when `fabric/workspace/` or `infra/` changed, inside the GitHub environment `prod`.
 - **The ids are rewritten at deployment, not stored.** [`infra/parameter.yml`](../../infra/parameter.yml) maps the dev ids committed by Git integration to `$workspace.$id` and `$items.Lakehouse.lh_food_prices.$id`, which `fabric-cicd` resolves in the target workspace. A test fails if the parameter file drifts from the semantic model spec or holds a hard-coded id.
-- **OIDC, no secret.** The pipeline signs in with a federated credential bound to `repo:alejandrocaldentey/fabric-lakehouse-food-prices:environment:prod`. The service principal is Contributor on the prod workspace only.
+- **OIDC, no secret.** The pipeline signs in with a federated credential bound to the immutable subject `repo:alejandrocaldentey@161498170/fabric-lakehouse-food-prices@1464287764:environment:prod`: owner and repository ids, not only names, so a repository recreated under the same name cannot sign in. GitHub issues this format by default for repositories created after 2026-07-15. The service principal is Contributor on the prod workspace only.
 - **Narrow scope.** [`infra/environments.yaml`](../../infra/environments.yaml) lists the item types `fabric-cicd` may touch (today Lakehouse and SemanticModel). Prod items missing from the repo are removed, except when the folder is empty, so an empty commit can never wipe prod.
 
 Setup steps: [`infra/README.md`](../../infra/README.md).
