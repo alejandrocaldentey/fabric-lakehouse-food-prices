@@ -154,6 +154,7 @@ def snapshot_payloads(con, run_id: str, stats: dict) -> dict[str, list[dict]]:
                 "category": r["category"],
                 "scope": r["scope"],
                 "value_expression": r["value"],
+                "metric": r.get("metric"),
                 "unit": r["unit"],
                 "levels": r["levels"],
                 "message": r["message"],

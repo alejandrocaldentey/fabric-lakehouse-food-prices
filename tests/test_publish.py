@@ -57,6 +57,17 @@ def test_every_payload_is_strict_json():
     json.dumps(data, allow_nan=False)  # what requests does before sending
 
 
+def test_alert_rules_name_their_metric_and_the_schema_has_the_column():
+    con = _con()
+    rows = supabase.snapshot_payloads(con, "r1", supabase.run_stats(con))["food_price_alert_rule"]
+    metrics = {m["name"] for m in metrics_build.load()["metrics"]}
+    bound = {r["rule_id"]: r["metric"] for r in rows if r["metric"]}
+    assert bound and set(bound.values()) <= metrics
+    assert any(r["metric"] is None for r in rows)  # rules on non-metric inputs
+    ddl = "".join(p.read_text() for p in sorted(SERVING.glob("[0-9][0-9][0-9]_*.sql")))
+    assert re.search(r"alter table public\.food_price_alert_rule add column metric text", ddl)
+
+
 class FakeSession:
     def __init__(self):
         self.calls = []
