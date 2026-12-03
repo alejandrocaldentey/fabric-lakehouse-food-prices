@@ -1,0 +1,27 @@
+# Fabric environments (ADR 0002). Two workspaces, one branch each.
+#
+#   dev   food-prices-dev   <- Fabric Git integration, branch `dev`, folder fabric/workspace/
+#   prod  food-prices-prod  <- fabric-cicd from `main` (GitHub Actions, after a pull request dev -> main)
+#
+# Workspaces are addressed by name, so no workspace id has to live in the repo or in CI.
+
+repository_directory: fabric/workspace
+parameter_file: infra/parameter.yml
+
+# Item types fabric-cicd is allowed to touch. Anything else in a workspace is left alone.
+item_types:
+  - Lakehouse
+  - SemanticModel
+
+environments:
+  dev:
+    workspace: food-prices-dev
+    branch: dev
+    deployed_by: git-integration
+  prod:
+    workspace: food-prices-prod
+    branch: main
+    deployed_by: fabric-cicd
+    # Remove prod items that no longer exist in the repo. Never runs on an empty repository
+    # directory: an empty folder would otherwise wipe the workspace.
+    unpublish_orphans: true

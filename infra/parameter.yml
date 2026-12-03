@@ -1,0 +1,19 @@
+# fabric-cicd parameter file (ADR 0002). Applied when items are published to a workspace.
+#
+# The semantic model reads the lakehouse through a OneLake path that holds two ids: workspace and
+# lakehouse. The repo keeps the dev ids (semantic/model.yaml -> source), because the dev workspace
+# is synced from Git. At deployment they become the ids of the target workspace and of the
+# lakehouse fabric-cicd has just published there, resolved at run time: no prod id is stored.
+#
+# tests/test_infra.py fails if a find_value here drifts from semantic/model.yaml.
+
+find_replace:
+  - find_value: "00000000-0000-0000-0000-000000000000"  # semantic/model.yaml source.workspace_id
+    replace_value:
+      prod: "$workspace.$id"
+    item_type: "SemanticModel"
+
+  - find_value: "00000000-0000-0000-0000-000000000001"  # semantic/model.yaml source.lakehouse_id
+    replace_value:
+      prod: "$items.Lakehouse.lh_food_prices.$id"
+    item_type: "SemanticModel"

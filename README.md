@@ -39,7 +39,7 @@ See [architecture](docs/architecture.md), [data model](docs/data-model.md), [met
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](docs/adr/0001-platform-choice.md) | Data platform: Microsoft Fabric vs Databricks vs Snowflake | Accepted |
-| [0002](docs/adr/0002-cicd-github-actions.md) | CI/CD: GitHub Actions + fabric-cicd vs Azure DevOps | Accepted |
+| [0002](docs/adr/0002-cicd-github-actions.md) | CI/CD: dev/prod, Git integration for dev, fabric-cicd with OIDC for prod | Proposed (revision) |
 | [0003](docs/adr/0003-portable-sql-transformations.md) | Transformations: portable SQL tested on DuckDB vs PySpark vs dbt | Accepted |
 | [0004](docs/adr/0004-eurostat-instead-of-faostat.md) | Source: Eurostat instead of FAOSTAT (unreachable from cloud) | Accepted |
 | [0005](docs/adr/0005-load-strategy-window-merge.md) | Load: rolling window + MERGE by default, per-source override | Accepted |
@@ -76,7 +76,7 @@ decisions/     alert rules and role playbooks that generate the alert SQL and do
 publish/       atomic publisher to the public demo (keyed + snapshot tables)
 serving/       versioned Supabase schema for the public demo
 governance/    data product descriptor and lineage generator
-infra/         Fabric workspace + fabric-cicd configuration
+infra/         Fabric environments, fabric-cicd parameters and deploy script
 cost/          cost model (YAML) and the script that renders docs/cost.md
 tests/         unit tests
 ```

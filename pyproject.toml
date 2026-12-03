@@ -8,13 +8,15 @@ dependencies = ["requests>=2.31", "pyyaml>=6.0", "duckdb>=1.0", "numpy>=1.26", "
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+# Only the deploy job installs these (ADR 0002); tests and the dry run do not need them.
+deploy = ["fabric-cicd>=1.5,<2", "azure-identity>=1.19"]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["ingestion*", "cost*", "transform*", "quality*", "metrics*", "ml*", "decisions*", "governance*", "publish*", "semantic*"]
+include = ["ingestion*", "cost*", "transform*", "quality*", "metrics*", "ml*", "decisions*", "governance*", "publish*", "semantic*", "infra*"]
 
 [tool.ruff]
 line-length = 100
