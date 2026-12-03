@@ -39,7 +39,7 @@ See [architecture](docs/architecture.md), [data model](docs/data-model.md), [met
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](docs/adr/0001-platform-choice.md) | Data platform: Microsoft Fabric vs Databricks vs Snowflake | Accepted |
-| [0002](docs/adr/0002-cicd-github-actions.md) | CI/CD: dev/prod, Git integration for dev, fabric-cicd with OIDC for prod | Proposed (revision) |
+| [0002](docs/adr/0002-cicd-github-actions.md) | CI/CD: dev/prod, Git integration for dev, fabric-cicd with OIDC for prod | Accepted |
 | [0003](docs/adr/0003-portable-sql-transformations.md) | Transformations: portable SQL tested on DuckDB vs PySpark vs dbt | Accepted |
 | [0004](docs/adr/0004-eurostat-instead-of-faostat.md) | Source: Eurostat instead of FAOSTAT (unreachable from cloud) | Accepted |
 | [0005](docs/adr/0005-load-strategy-window-merge.md) | Load: rolling window + MERGE by default, per-source override | Accepted |
@@ -50,8 +50,8 @@ See [architecture](docs/architecture.md), [data model](docs/data-model.md), [met
 | [0010](docs/adr/0010-chain-linked-price-indices.md) | Chain-link the five Eurostat index bases and rebase to 2020 = 100 | Accepted |
 | [0011](docs/adr/0011-model-selection-champion-challenger.md) | Three models, rolling-origin backtest, simplest champion within tolerance | Accepted |
 | [0012](docs/adr/0012-decision-layer.md) | Alert rules as code and playbooks per technical role | Accepted |
-| [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Proposed |
-| [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Proposed |
+| [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Accepted |
+| [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Accepted |
 
 ## What the predictive layer found
 

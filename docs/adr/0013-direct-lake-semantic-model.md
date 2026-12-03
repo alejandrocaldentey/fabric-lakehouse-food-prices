@@ -1,6 +1,6 @@
 # ADR 0013 — Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue
 
-- **Status:** Proposed
+- **Status:** Accepted — signed off by Alejandro Caldentey on 2026-12-03
 - **Date:** 2026-11-26
 
 ## Context
@@ -41,7 +41,7 @@ A third question rides on both: the Fabric data agent should answer natural-lang
 - Column names and types are read from an empty local build of the pipeline, so the model cannot reference a column the SQL does not produce.
 - The build fails on a measure that reads a missing column, a relationship to a missing column, a unit without a number format, two metrics with the same label, or unbalanced DAX. CI fails if any generated file is stale.
 - Lineage tags and the item's logical id are derived from object names, so regenerating the model never changes them and reports stay bound.
-- The workspace and lakehouse ids in the OneLake expression are placeholders replaced per environment at deployment (backlog: Fabric workspace and dev → prod with fabric-cicd).
+- The OneLake expression holds the ids of the dev workspace and its lakehouse, because dev is synced from Git; `fabric-cicd` replaces them with the prod ids at deployment ([ADR 0002](0002-cicd-github-actions.md), [`infra/parameter.yml`](../../infra/parameter.yml)).
 - The **data agent instructions** ([`fabric/data-agent/instructions.md`](../../fabric/data-agent/instructions.md)) are generated from the same catalogue: answer only with listed measures, state the country and year, say when a value is an unweighted mean, flag experimental measures with their caveat.
 
 ## Cost per scenario

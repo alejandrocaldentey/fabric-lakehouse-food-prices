@@ -1,6 +1,6 @@
 # ADR 0014 — Alert thresholds: bound to certified catalogue metrics, compiled to SQL and DAX
 
-- **Status:** Proposed
+- **Status:** Accepted — signed off by Alejandro Caldentey on 2026-12-03
 - **Date:** 2026-12-01
 
 ## Context
