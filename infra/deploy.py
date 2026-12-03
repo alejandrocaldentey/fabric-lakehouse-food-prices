@@ -21,6 +21,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 ENVIRONMENTS_FILE = ROOT / "infra" / "environments.yaml"
+FABRIC_API = "https://api.fabric.microsoft.com/v1"
+FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 
 
 @dataclass
@@ -33,6 +35,8 @@ class Plan:
     items: list[tuple[str, str]]  # (type, display name), in scope
     skipped: list[tuple[str, str]] = field(default_factory=list)  # out of scope
     unpublish_orphans: bool = False
+    # semantic model display name -> cloud connection display name (ids resolved at deploy time)
+    connections: dict[str, str] = field(default_factory=dict)
 
     def summary(self) -> str:
         lines = [
@@ -46,6 +50,7 @@ class Plan:
             lines.append("  nothing to publish yet")
         lines += [f"  skip (type not in scope) {t}: {n}" for t, n in self.skipped]
         lines.append(f"unpublish orphans: {'yes' if self.unpublish_orphans else 'no'}")
+        lines += [f"  bind {m} -> connection '{c}'" for m, c in self.connections.items()]
         return "\n".join(lines)
 
 
@@ -100,20 +105,83 @@ def plan(environment: str, config: dict | None = None, root: Path = ROOT) -> Pla
         items=items,
         skipped=skipped,
         unpublish_orphans=prune,
+        connections=dict(env.get("semantic_model_connections") or {}),
     )
 
 
+def resolve_connections(names: dict[str, str], available: list[dict]) -> dict[str, str]:
+    """Semantic model -> connection id, from connection display names. Fails on a missing or
+    ambiguous name: a model left on SSO would answer people but not the CI check (ADR 0015)."""
+    out = {}
+    for model, name in names.items():
+        ids = [c["id"] for c in available if c.get("displayName") == name]
+        if len(ids) != 1:
+            raise SystemExit(
+                f"connection '{name}' for '{model}': found {len(ids)} visible to the deploying "
+                "identity; it must exist once and be shared with it (infra/README.md)"
+            )
+        out[model] = ids[0]
+    return out
+
+
+def with_bindings(parameters: dict, environment: str, connection_ids: dict[str, str]) -> dict:
+    """The parameter file plus fabric-cicd's semantic_model_binding for this run only."""
+    if not connection_ids:
+        return parameters
+    out = dict(parameters)
+    out["semantic_model_binding"] = {
+        "models": [
+            {"semantic_model_name": model, "connection_id": {environment: cid}}
+            for model, cid in connection_ids.items()
+        ]
+    }
+    return out
+
+
+def list_connections(credential) -> list[dict]:  # pragma: no cover - needs a Fabric tenant
+    import requests
+
+    token = credential.get_token(FABRIC_SCOPE).token
+    url, found = f"{FABRIC_API}/connections", []
+    while url:
+        r = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=60)
+        r.raise_for_status()
+        body = r.json()
+        found += body.get("value", [])
+        token_next = body.get("continuationToken")
+        url = f"{FABRIC_API}/connections?continuationToken={token_next}" if token_next else None
+    return found
+
+
 def deploy(p: Plan) -> None:  # pragma: no cover - needs a Fabric tenant
+    import tempfile
+
     from azure.identity import AzureCliCredential
-    from fabric_cicd import FabricWorkspace, publish_all_items, unpublish_all_orphan_items
+    from fabric_cicd import (
+        FabricWorkspace,
+        append_feature_flag,
+        publish_all_items,
+        unpublish_all_orphan_items,
+    )
+
+    credential = AzureCliCredential()
+    parameter_file = p.parameter_file
+    if p.connections:
+        ids = resolve_connections(p.connections, list_connections(credential))
+        params = with_bindings(yaml.safe_load(p.parameter_file.read_text()), p.environment, ids)
+        tmp = Path(tempfile.mkdtemp()) / "parameter.yml"
+        tmp.write_text(yaml.safe_dump(params, sort_keys=False))
+        parameter_file = tmp
+        # A failed binding fails the deployment instead of leaving the model on SSO.
+        append_feature_flag("enable_strict_semantic_model_binding")
 
     workspace = FabricWorkspace(
         workspace_name=p.workspace,
         environment=p.environment,
         repository_directory=str(p.repository_directory),
         item_type_in_scope=p.item_types,
-        token_credential=AzureCliCredential(),
-        parameter_file_path=str(p.parameter_file),
+        token_credential=credential,
+        parameter_file_path=str(parameter_file),
     )
     publish_all_items(workspace)
     if p.unpublish_orphans:

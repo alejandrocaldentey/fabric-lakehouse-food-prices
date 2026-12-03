@@ -25,3 +25,8 @@ environments:
     # Remove prod items that no longer exist in the repo. Never runs on an empty repository
     # directory: an empty folder would otherwise wipe the workspace.
     unpublish_orphans: true
+    # Direct Lake reads OneLake through this cloud connection (workspace identity, no SSO), so
+    # the CI identity can query the model (ADR 0015). Named here; its id is resolved at deploy
+    # time and bound by fabric-cicd after each publish.
+    semantic_model_connections:
+      Food price transmission: onelake-lh_food_prices-prod-wsi

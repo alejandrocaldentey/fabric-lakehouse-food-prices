@@ -87,3 +87,34 @@ def test_items_in_scope_are_published_and_others_skipped(repo):
 def test_dry_run_needs_no_credentials(capsys):
     assert deploy.main(["--environment", "prod", "--dry-run"]) == 0
     assert "workspace 'food-prices-prod'" in capsys.readouterr().out
+
+
+def test_prod_model_is_bound_to_a_named_connection_not_an_id():
+    p = deploy.plan("prod")
+    assert p.connections == {"Food price transmission": "onelake-lh_food_prices-prod-wsi"}
+    assert "bind Food price transmission -> connection" in p.summary()
+
+
+def test_connection_ids_are_resolved_by_name_and_must_be_unique():
+    available = [
+        {"id": "c1", "displayName": "onelake-lh_food_prices-prod-wsi"},
+        {"id": "c2", "displayName": "other"},
+    ]
+    names = {"Food price transmission": "onelake-lh_food_prices-prod-wsi"}
+    assert deploy.resolve_connections(names, available) == {"Food price transmission": "c1"}
+    with pytest.raises(SystemExit, match="found 0"):
+        deploy.resolve_connections(names, available[1:])
+    with pytest.raises(SystemExit, match="found 2"):
+        deploy.resolve_connections(names, [available[0], {**available[0], "id": "c3"}])
+
+
+def test_bindings_are_added_for_the_run_without_touching_the_file():
+    params = deploy.with_bindings(PARAMETERS, "prod", {"Food price transmission": "c1"})
+    assert params["semantic_model_binding"] == {
+        "models": [
+            {"semantic_model_name": "Food price transmission", "connection_id": {"prod": "c1"}}
+        ]
+    }
+    assert params["find_replace"] == PARAMETERS["find_replace"]
+    assert "semantic_model_binding" not in PARAMETERS
+    assert deploy.with_bindings(PARAMETERS, "prod", {}) is PARAMETERS
