@@ -3,7 +3,7 @@
 # `python -m metrics.build` generates from this file:
 #   transform/sql/07_diamond_country_year.sql  (the materialised Diamond table)
 #   docs/metrics.md                             (the human-readable catalogue)
-#   fabric/FoodPriceTransmission.SemanticModel/  (DAX measures, via `python -m semantic.build`)
+#   fabric/workspace/FoodPriceTransmission.SemanticModel/  (DAX measures, via `python -m semantic.build`)
 #
 # `rollup` says how a metric behaves above its grain (several countries or years selected):
 #   mean  unweighted mean of the country-year values (the default)

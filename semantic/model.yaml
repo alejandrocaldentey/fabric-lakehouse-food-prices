@@ -8,12 +8,13 @@ name: FoodPriceTransmission
 display_name: Food price transmission
 description: Certified food price transmission metrics for 27 European countries, Direct Lake on the gold lakehouse.
 
-# Direct Lake on OneLake. The two ids are placeholders that the deployment replaces per
-# environment (fabric-cicd parameter file, backlog item "Fabric workspace and dev -> prod").
+# Direct Lake on OneLake. The ids are those of the dev workspace (food-prices-dev) and its
+# lakehouse, because dev is synced from Git. fabric-cicd swaps them for the prod ids at deploy
+# time (infra/parameter.yml); no prod id is stored in the repo.
 source:
   expression: DirectLake - lh_food_prices
-  workspace_id: 00000000-0000-0000-0000-000000000000
-  lakehouse_id: 00000000-0000-0000-0000-000000000001
+  workspace_id: 349131e8-c823-4956-a33e-be428988b1ff
+  lakehouse_id: 35b4cdc6-2345-4150-8616-1cd5e0e55e0d
   schema: dbo
 
 # Tables in the model, in display order. `hidden` columns stay in the model for relationships
