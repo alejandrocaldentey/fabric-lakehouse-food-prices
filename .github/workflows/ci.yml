@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]  # dev: Fabric Git integration commits get the same checks (ADR 0002)
   pull_request:
   schedule:
     - cron: "17 6 * * 1"   # weekly live smoke test against the public APIs
@@ -29,6 +29,8 @@ jobs:
           python -m semantic.build --check
           python -m decisions.build --check
           python -m governance.build --check
+      - name: Fabric deployment plan (dry run, no credentials)
+        run: python -m infra.deploy --environment prod --dry-run
 
   live-smoke:
     needs: test
@@ -60,3 +62,57 @@ jobs:
       - run: pip install -e .
       - name: Publish Diamond, forecasts, alerts and platform metadata to Supabase
         run: python -m publish.supabase
+
+  deploy-fabric:
+    # Deploys fabric/workspace/ to the prod workspace with fabric-cicd once the tests pass (ADR 0002).
+    # Dev is synced by Fabric Git integration from the `dev` branch, never from here.
+    # Off until the repository variable FABRIC_DEPLOY_ENABLED is 'true' (infra/README.md).
+    needs: test
+    if: >-
+      github.ref == 'refs/heads/main' && vars.FABRIC_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for Entra workload identity federation: no client secret
+    concurrency:
+      group: deploy-fabric-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Anything to deploy?
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$BEFORE" ] \
+             || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git diff --quiet "$BEFORE" HEAD -- fabric/workspace infra; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No change under fabric/workspace or infra: nothing to deploy."
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.changes.outputs.deploy == 'true'
+        with:
+          python-version: "3.12"
+      - if: steps.changes.outputs.deploy == 'true'
+        run: pip install -e ".[deploy]"
+      - name: Plan
+        if: steps.changes.outputs.deploy == 'true'
+        run: python -m infra.deploy --environment prod --dry-run
+      - name: Sign in to Entra ID with the workflow's OIDC token
+        if: steps.changes.outputs.deploy == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Deploy to food-prices-prod
+        if: steps.changes.outputs.deploy == 'true'
+        run: python -m infra.deploy --environment prod
