@@ -17,6 +17,7 @@ demo; this module writes the same tables to OneLake through its ADLS-compatible 
   the prod workspace only.
 
 A table that comes out empty is never written: a failed or partial API call must not wipe prod.
+After the load, semantic.check refreshes the model and compares it with the same build.
 """
 
 from __future__ import annotations
@@ -151,6 +152,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--environment", required=True)
     parser.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
+    parser.add_argument(
+        "--no-check", action="store_true", help="skip the semantic model check after the load"
+    )
     args = parser.parse_args(argv)
 
     p = plan(args.environment)
@@ -160,10 +164,16 @@ def main(argv: list[str] | None = None) -> int:
 
     from transform import pipeline  # pragma: no cover - calls the live APIs
 
-    counts = write(pipeline.run(), p, onelake_storage_options())  # pragma: no cover
+    con = pipeline.run()  # pragma: no cover
+    counts = write(con, p, onelake_storage_options())  # pragma: no cover
     for table, n in counts.items():  # pragma: no cover
         print(f"{table}: {n} rows")
-    return 0
+    if args.no_check:  # pragma: no cover
+        return 0
+    # Same build, same run: refresh the model and compare it with what was just written.
+    from semantic import check  # pragma: no cover
+
+    return check.verify(con, p.workspace)  # pragma: no cover
 
 
 if __name__ == "__main__":
