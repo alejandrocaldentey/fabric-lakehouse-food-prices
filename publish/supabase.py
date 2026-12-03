@@ -299,12 +299,16 @@ def main() -> int:
             "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set: nothing published.", file=sys.stderr
         )
         return 0
+    from decisions import facts
     from transform.pipeline import run
 
     started = datetime.now(UTC)
-    counts = publish(run(), url, key, os.environ.get("GITHUB_SHA"), started=started)
+    con = run()
+    counts = publish(con, url, key, os.environ.get("GITHUB_SHA"), started=started)
     print(counts)
-    return 0
+    # The demo is published either way; a quoted figure that no longer holds fails the job
+    # so the playbook text gets updated (decisions/facts.yaml).
+    return facts.report(facts.compute(con))
 
 
 if __name__ == "__main__":
