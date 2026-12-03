@@ -1,0 +1,63 @@
+# Figures quoted in decisions/playbooks.yaml, each with the query that produces it (item 46).
+# A play may only quote a number listed here: tests/test_facts.py fails on any other number.
+# After every live build the publish job recomputes each fact (`python -m decisions.facts`) and
+# fails when the quoted value has drifted beyond its tolerance, so the text is updated instead
+# of quietly going stale. Values were checked against run 20261203T181540Z-5836bd.
+
+# Numbers a play may use because they define something rather than claim it.
+definitions:
+  "10%": farm_gate_shock medium threshold (decisions/rules.yaml)
+  "80%": forecast interval (ml/forecast.py config)
+  "100": index base of the competitor price index KPI
+
+facts:
+  farm_gate_big_moves:
+    quoted: 148
+    tolerance: 15
+    text: "148 cases"
+    meaning: Country-years since 2001 with a farm-gate change of 10% or more (up or down) and a next year to compare with.
+    sql: |
+      WITH d AS (
+        SELECT producer_price_change_pct AS c,
+               LEAD(producer_price_change_pct) OVER (PARTITION BY country_iso3 ORDER BY year) AS n,
+               LEAD(year) OVER (PARTITION BY country_iso3 ORDER BY year) AS ny, year
+        FROM diamond_country_year)
+      SELECT COUNT(*) FROM d WHERE ABS(c) >= 10 AND n IS NOT NULL AND ny = year + 1 AND year >= 2001
+
+  farm_gate_next_smaller_pct:
+    quoted: 77
+    tolerance: 3
+    text: "77%"
+    meaning: Share of those cases where next year's farm-gate move was smaller in absolute terms.
+    sql: |
+      WITH d AS (
+        SELECT producer_price_change_pct AS c,
+               LEAD(producer_price_change_pct) OVER (PARTITION BY country_iso3 ORDER BY year) AS n,
+               LEAD(year) OVER (PARTITION BY country_iso3 ORDER BY year) AS ny, year
+        FROM diamond_country_year)
+      SELECT 100.0 * AVG(CASE WHEN ABS(n) < ABS(c) THEN 1 ELSE 0 END)
+      FROM d WHERE ABS(c) >= 10 AND n IS NOT NULL AND ny = year + 1 AND year >= 2001
+
+  farm_gate_next_reversed_pct:
+    quoted: 41
+    tolerance: 3
+    text: "41%"
+    meaning: Share of those cases where next year's farm-gate move had the opposite sign.
+    sql: |
+      WITH d AS (
+        SELECT producer_price_change_pct AS c,
+               LEAD(producer_price_change_pct) OVER (PARTITION BY country_iso3 ORDER BY year) AS n,
+               LEAD(year) OVER (PARTITION BY country_iso3 ORDER BY year) AS ny, year
+        FROM diamond_country_year)
+      SELECT 100.0 * AVG(CASE WHEN SIGN(n) <> SIGN(c) THEN 1 ELSE 0 END)
+      FROM d WHERE ABS(c) >= 10 AND n IS NOT NULL AND ny = year + 1 AND year >= 2001
+
+  pass_through_points_per_point:
+    quoted: 0.25
+    tolerance: 0.03
+    text: "0.25 points"
+    meaning: Pooled slope of next year's consumer food inflation on this year's farm-gate change (panel model, ADR 0011).
+    sql: |
+      SELECT value FROM ml_coefficient
+      WHERE model_id = 'panel_dl' AND kind = 'slope' AND term = 'producer_yoy_pct'
+        AND COALESCE(country_iso3, '') = ''

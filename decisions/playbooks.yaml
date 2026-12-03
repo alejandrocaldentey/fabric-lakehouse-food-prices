@@ -4,6 +4,7 @@
 # the data team owns the evidence. `exposure` says which P&L line the signal touches
 # (cost, price, volume) or whether it is about trust in the numbers.
 # Provisionally approved by Alejandro Caldentey on 2026-11-26; a detailed review is pending.
+# Every number a play quotes is a fact in decisions/facts.yaml, recomputed after each live build.
 # Rendered into docs/decisions.md.
 
 roles:
