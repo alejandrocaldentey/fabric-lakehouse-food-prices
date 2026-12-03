@@ -7,9 +7,11 @@ license = { text = "MIT" }
 dependencies = ["requests>=2.31", "pyyaml>=6.0", "duckdb>=1.0", "numpy>=1.26", "scikit-learn>=1.4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "deltalake>=1.0,<2", "pyarrow>=17"]
 # Only the deploy job installs these (ADR 0002); tests and the dry run do not need them.
 deploy = ["fabric-cicd>=1.5,<2", "azure-identity>=1.19"]
+# The OneLake load job (ADR 0015).
+onelake = ["deltalake>=1.0,<2", "pyarrow>=17", "azure-identity>=1.19"]
 
 [build-system]
 requires = ["setuptools>=68"]

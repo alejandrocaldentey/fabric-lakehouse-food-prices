@@ -31,6 +31,8 @@ jobs:
           python -m governance.build --check
       - name: Fabric deployment plan (dry run, no credentials)
         run: python -m infra.deploy --environment prod --dry-run
+      - name: OneLake load plan (dry run, no credentials)
+        run: python -m publish.onelake --environment prod --dry-run
 
   live-smoke:
     needs: test
@@ -116,3 +118,38 @@ jobs:
       - name: Deploy to food-prices-prod
         if: steps.changes.outputs.deploy == 'true'
         run: python -m infra.deploy --environment prod
+
+  load-onelake:
+    # Writes the semantic model's tables as Delta into lh_food_prices in food-prices-prod, so
+    # Direct Lake has data (ADR 0015). Runs on main after the live smoke test and after any
+    # deployment, also on the weekly schedule, with the same OIDC identity as deploy-fabric.
+    needs: [live-smoke, deploy-fabric]
+    if: >-
+      !cancelled() && needs.live-smoke.result == 'success' &&
+      (needs.deploy-fabric.result == 'success' || needs.deploy-fabric.result == 'skipped') &&
+      github.ref == 'refs/heads/main' && vars.FABRIC_DEPLOY_ENABLED == 'true' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for Entra workload identity federation: no client secret
+    concurrency:
+      group: deploy-fabric-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[onelake]"
+      - name: Plan
+        run: python -m publish.onelake --environment prod --dry-run
+      - name: Sign in to Entra ID with the workflow's OIDC token
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Load the model tables into OneLake
+        run: python -m publish.onelake --environment prod
