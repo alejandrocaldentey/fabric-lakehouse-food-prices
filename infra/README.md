@@ -47,3 +47,7 @@ The deploy job is off until these steps are done.
 8. In `food-prices-dev`, create the lakehouse `lh_food_prices`. Copy the dev workspace id and lakehouse id into `semantic/model.yaml` (`source`) and into the two `find_value` entries of `parameter.yml`; `pytest` checks they match.
 9. Generate the semantic model into `fabric/workspace/` on `dev` and sync the dev workspace.
 10. Open the pull request `dev → main`; CI shows the plan. Merge: the job publishes the lakehouse first, then the semantic model pointing at the prod lakehouse.
+
+**Data in prod** ([ADR 0015](../docs/adr/0015-load-gold-tables-into-onelake.md))
+
+11. Job `load-onelake` writes the tables of the semantic model as Delta into `lh_food_prices` in `food-prices-prod`, after the live smoke test and any deployment, and on the weekly schedule. Same identity and environment as the deployment; nothing to set up. It needs the tenant setting *Users can access data stored in OneLake with apps external to Fabric* (on by default). `python -m publish.onelake --environment prod --dry-run` prints the targets.

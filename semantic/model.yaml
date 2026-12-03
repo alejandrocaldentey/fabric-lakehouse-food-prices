@@ -13,6 +13,7 @@ description: Certified food price transmission metrics for 27 European countries
 # time (infra/parameter.yml); no prod id is stored in the repo.
 source:
   expression: DirectLake - lh_food_prices
+  lakehouse: lh_food_prices  # where publish.onelake writes the tables below (ADR 0015)
   workspace_id: 349131e8-c823-4956-a33e-be428988b1ff
   lakehouse_id: 35b4cdc6-2345-4150-8616-1cd5e0e55e0d
   schema: dbo

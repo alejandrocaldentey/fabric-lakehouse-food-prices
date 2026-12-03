@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Bronze | OneLake `Files/bronze/<source>/<date>/` | Raw API responses, untouched, with ingestion metadata | JSON |
 | Silver | Lakehouse tables `silver_*` | Typed, deduplicated observations; one continuous index per country, chain-linked across Eurostat bases and rebased to 2020 = 100 ([ADR 0010](adr/0010-chain-linked-price-indices.md)) | Delta |
-| Gold | Lakehouse tables `gold_*`, `dim_*`, `fact_*` | Star schema and the producer-vs-consumer transmission table | Delta |
+| Gold | Lakehouse tables `gold_*`, `dim_*`, `fact_*` | Star schema and the producer-vs-consumer transmission table. The tables the semantic model reads are written to the prod lakehouse from CI ([ADR 0015](adr/0015-load-gold-tables-into-onelake.md)) | Delta |
 | Diamond | `diamond_country_year` | Certified metrics generated from the catalogue ([ADR 0006](adr/0006-diamond-metrics-layer.md)) | Delta |
 | Predictive | `ml_*` | Three models, rolling-origin backtest, champion, forecast with 80% interval, published coefficients ([ADR 0011](adr/0011-model-selection-champion-challenger.md)) | Delta |
 | Decision | `decision_*` | Alert rules compiled from YAML, thresholds bound to certified metrics and shared with the semantic model; role playbooks ([ADR 0012](adr/0012-decision-layer.md), [ADR 0014](adr/0014-alert-thresholds-on-catalogue-metrics.md)) | Delta |
