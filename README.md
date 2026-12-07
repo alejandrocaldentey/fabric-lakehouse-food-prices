@@ -1,6 +1,11 @@
 # Food Price Transmission — a Lakehouse on Microsoft Fabric
 
-> **Status: 🚧 work in progress.** Ingestion, silver, gold, Diamond, the predictive and the decision layers run on live Eurostat and World Bank data, are tested in CI and publish to a **[live demo](https://food-price-transmission-dashboard.vercel.app)**. The Direct Lake semantic model is generated as code; Fabric deployment is next.
+> **Status: 🚧 work in progress.** Ingestion, silver, gold, Diamond, the predictive and the decision layers run on live Eurostat and World Bank data, are tested in CI and publish to a **[live demo](https://food-price-transmission-dashboard.vercel.app)**. The Direct Lake semantic model is generated as code and deployed dev → prod from CI with fabric-cicd.
+
+> **Innovation series · Case 1 — Food price transmission on Microsoft Fabric.** Two repositories:
+> this one (pipeline, lakehouse, semantic model) and
+> [fabric-lakehouse-food-prices-dashboard](https://github.com/alejandrocaldentey/fabric-lakehouse-food-prices-dashboard)
+> (public dashboard). Next case: [dbt-iceberg-multi-engine](https://github.com/alejandrocaldentey/dbt-iceberg-multi-engine).
 
 ## The question
 
