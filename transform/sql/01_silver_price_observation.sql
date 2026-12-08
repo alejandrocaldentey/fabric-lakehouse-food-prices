@@ -26,7 +26,8 @@ eurostat AS (
         -- annual periods are 'YYYY'; monthly are 'YYYY-MM' or 'YYYYMmm'
         CASE WHEN LENGTH(e.time) >= 7 THEN CAST(SUBSTR(e.time, 6, 2) AS INT) END AS month,
         e.series_code,
-        'ALL' AS item_code,
+        -- the product, for sources broken down by product (food price chain); 'ALL' otherwise
+        COALESCE(e.item_code, 'ALL') AS item_code,
         e.dataset AS item_name,
         CAST(e.value AS DOUBLE) AS value,
         e.unit,

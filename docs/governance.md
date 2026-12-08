@@ -31,6 +31,7 @@ Generated from [`governance/product.yaml`](../governance/product.yaml), the sour
 |---|---|---|
 | eurostat | `apri_pi_outa` | window_merge (3 years) |
 | eurostat | `prc_hicp_aind` | window_merge (3 years) |
+| eurostat | `prc_fpmt_m` | window_merge (3 years) |
 | worldbank | `FP.CPI.TOTL.ZG` | window_merge (3 years) |
 
 ## Lineage

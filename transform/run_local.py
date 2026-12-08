@@ -19,7 +19,7 @@ from quality.check import check_contract
 from transform.staging import (
     BRONZE_EUROSTAT_COLUMNS,
     BRONZE_WORLDBANK_COLUMNS,
-    series_by_dataset,
+    eurostat_mappings,
     stage_eurostat,
     stage_worldbank,
 )
@@ -76,12 +76,12 @@ def build(
         BRONZE_WORLDBANK_COLUMNS,
         [stage_worldbank(r) for r in worldbank_rows],
     )
-    series = series_by_dataset()
+    mappings = eurostat_mappings()
     _create(
         con,
         "bronze_eurostat",
         BRONZE_EUROSTAT_COLUMNS,
-        [stage_eurostat(r, series) for r in eurostat_rows],
+        [stage_eurostat(r, mappings) for r in eurostat_rows],
     )
     for sql_file in sorted(SQL_DIR.glob("[0-9][0-9]_*.sql")):
         name = table_name(sql_file)

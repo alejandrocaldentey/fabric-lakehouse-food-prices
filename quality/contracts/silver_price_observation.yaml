@@ -8,7 +8,9 @@ columns:
   country_iso3: { required: true }
   year: { required: true, min: 1960, max: 2100 }
   month: { required: false, min: 1, max: 12 }
-  series_code: { required: true, allowed: [PRODUCER_PI, CONSUMER_FOOD_PI, CPI_INFLATION] }
+  series_code: { required: true, allowed:
+      [PRODUCER_PI, CONSUMER_FOOD_PI, CPI_INFLATION,
+       FARM_PI_M, IMPORT_PI_M, PROCESSOR_PI_M, CONSUMER_PI_M] }
   item_code: { required: true }
   value: { required: false }
   ingested_at: { required: true }

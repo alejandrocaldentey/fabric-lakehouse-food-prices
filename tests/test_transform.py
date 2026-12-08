@@ -143,3 +143,61 @@ def test_older_bases_are_chain_linked_and_rebased():
     assert ("PRODUCER_PI", 2017) not in rows  # broken link: no I10 value in 2018
     assert rows[("CONSUMER_FOOD_PI", 2020)][0] == pytest.approx(100.0)
     assert rows[("CONSUMER_FOOD_PI", 2019)][0] == pytest.approx(88.0)  # 110 * 100 / 125
+
+
+CHAIN = "prc_fpmt_m"
+
+
+def chain(geo, month, stage, item, value, at="2026-11-20T08:00:00+00:00"):
+    """A flattened prc_fpmt_m record: one stage of the food chain for one product."""
+    return {
+        "freq": "M",
+        "coicop18": item,
+        "indx": stage,
+        "unit": "I25",
+        "geo": geo,
+        "time": month,
+        "value": value,
+        "_source": "eurostat",
+        "_dataset": CHAIN,
+        "_ingested_at": at,
+    }
+
+
+def test_staging_maps_each_chain_stage_to_its_own_series_and_keeps_the_product():
+    row = stage_eurostat(chain("ES", "2026-03", "PPI", "CP011513", 104.0))
+    assert row["series_code"] == "PROCESSOR_PI_M"
+    assert row["item_code"] == "CP011513"
+    assert stage_eurostat(chain("ES", "2026-03", "ACPI", "CP011", 1.0))["series_code"] == (
+        "FARM_PI_M"
+    )
+
+
+def test_staging_leaves_unknown_stages_without_series():
+    assert stage_eurostat(chain("ES", "2026-03", "XYZ", "CP011", 1.0))["series_code"] is None
+
+
+def test_single_series_datasets_stay_unbroken_down():
+    assert stage_eurostat(es(PRODUCER, "ES", 2022, 1.0))["item_code"] == "ALL"
+
+
+def test_silver_keeps_month_and_product_for_the_chain(bronze):
+    worldbank, eurostat = bronze
+    eurostat = eurostat + [
+        chain("ES", "2026-03", "PPI", "CP011513", 104.0),
+        chain("ES", "2026-03", "HICP", "CP011513", 101.0),
+        chain("ES", "2026-03", "XYZ", "CP011513", 99.0),  # unregistered stage: dropped
+    ]
+    con = run_local.build(worldbank, eurostat)
+    rows = con.execute(
+        "SELECT series_code, item_code, year, month, value FROM silver_price_observation "
+        "WHERE item_code <> 'ALL' ORDER BY series_code"
+    ).fetchall()
+    assert rows == [
+        ("CONSUMER_PI_M", "CP011513", 2026, 3, 101.0),
+        ("PROCESSOR_PI_M", "CP011513", 2026, 3, 104.0),
+    ]
+    # the annual tables do not see monthly rows
+    assert con.execute(
+        "SELECT COUNT(*) FROM fact_price_annual WHERE series_code LIKE '%_M'"
+    ).fetchone() == (0,)

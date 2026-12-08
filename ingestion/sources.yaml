@@ -23,6 +23,19 @@ sources:
     series_code: CONSUMER_FOOD_PI
     load: { strategy: window_merge, window_years: 3 }
 
+  - id: eurostat_food_price_chain
+    api: eurostat
+    dataset: prc_fpmt_m
+    description: Food price monitoring tool, monthly, index 2025 = 100. Four stages of the chain per food product (farm commodity, import, processor, consumer); one series per stage (ADR 0016)
+    filters:
+      unit: I25
+      # products with at least farm, processor and consumer stages in most countries
+      coicop18: [CP011, CP011131, CP01122, CP011224, CP0114, CP011513, CP011751, CP01181]
+    series_dimension: indx
+    series_codes: { ACPI: FARM_PI_M, IPI: IMPORT_PI_M, PPI: PROCESSOR_PI_M, HICP: CONSUMER_PI_M }
+    item_dimension: coicop18
+    load: { strategy: window_merge, window_years: 3 }
+
   - id: worldbank_cpi_inflation
     api: worldbank
     indicator: FP.CPI.TOTL.ZG
