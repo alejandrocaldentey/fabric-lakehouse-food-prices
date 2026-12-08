@@ -39,6 +39,7 @@ Generated from [`governance/product.yaml`](../governance/product.yaml), the sour
 ```mermaid
 flowchart LR
     subgraph Seeds
+        seed_chain_item
         seed_country
         seed_dim_series
         seed_index_base
@@ -55,6 +56,7 @@ flowchart LR
         dim_country
         dim_series
         fact_price_annual
+        gold_price_chain_monthly[(gold_price_chain_monthly)]
         gold_price_transmission[(gold_price_transmission)]
     end
     subgraph Diamond
@@ -91,6 +93,8 @@ flowchart LR
     ml_forecast --> decision_alert_input
     decision_alert_input --> decision_alert
     ml_model_registry --> decision_alert
+    seed_chain_item --> gold_price_chain_monthly
+    silver_price_observation --> gold_price_chain_monthly
 ```
 
 Tables drawn as cylinders have a data contract, checked right after they are built.

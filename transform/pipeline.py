@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         "fact_price_annual",
         "gold_price_transmission",
         "diamond_country_year",
+        "gold_price_chain_monthly",
     ):
         con.execute(f"COPY {table} TO '{args.out / table}.parquet' (FORMAT PARQUET)")
         print(f"{table}: {con.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]} rows")

@@ -1,0 +1,19 @@
+# Data contract for gold_price_chain_monthly (ADR 0016).
+# Farm commodity prices have no upper bound on purpose: low-base months (potatoes after a
+# poor harvest) are real and reach +1,500 % year on year.
+table: gold_price_chain_monthly
+owner: Alejandro Caldentey
+primary_key: [country_iso3, item_code, year, month]
+columns:
+  country_iso3: { required: true }
+  item_code: { required: true }
+  item_name: { required: true }
+  year: { required: true, min: 1995, max: 2100 }
+  month: { required: true, min: 1, max: 12 }
+  farm_index: { required: false, min: 0 }
+  processor_index: { required: false, min: 0 }
+  consumer_index: { required: false, min: 0 }
+  farm_yoy_pct: { required: false, min: -100 }
+  import_yoy_pct: { required: false, min: -100, max: 500 }
+  processor_yoy_pct: { required: false, min: -100, max: 500 }
+  consumer_yoy_pct: { required: false, min: -100, max: 500 }

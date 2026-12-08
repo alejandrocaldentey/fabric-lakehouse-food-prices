@@ -201,3 +201,41 @@ def test_silver_keeps_month_and_product_for_the_chain(bronze):
     assert con.execute(
         "SELECT COUNT(*) FROM fact_price_annual WHERE series_code LIKE '%_M'"
     ).fetchone() == (0,)
+
+
+def test_price_chain_compares_with_the_same_month_a_year_earlier(bronze):
+    worldbank, eurostat = bronze
+    eurostat = eurostat + [
+        chain("ES", "2025-03", "ACPI", "CP011513", 200.0),
+        chain("ES", "2025-03", "PPI", "CP011513", 100.0),
+        chain("ES", "2025-03", "HICP", "CP011513", 100.0),
+        chain("ES", "2026-03", "ACPI", "CP011513", 100.0),
+        chain("ES", "2026-03", "PPI", "CP011513", 80.0),
+        chain("ES", "2026-03", "HICP", "CP011513", 90.0),
+        # April 2026 has no April 2025 to compare with: no change, not a wrong one
+        chain("ES", "2026-04", "HICP", "CP011513", 91.0),
+    ]
+    con = run_local.build(worldbank, eurostat)
+    row = con.execute(
+        "SELECT item_name, farm_yoy_pct, processor_yoy_pct, consumer_yoy_pct, "
+        "farm_to_processor_gap_pp, processor_to_consumer_gap_pp, farm_to_consumer_gap_pp "
+        "FROM gold_price_chain_monthly WHERE year = 2026 AND month = 3"
+    ).fetchone()
+    assert row[0] == "Olive oil"
+    assert row[1:] == pytest.approx((-50.0, -20.0, -10.0, 30.0, 10.0, 40.0))
+    april = con.execute(
+        "SELECT consumer_index, consumer_yoy_pct FROM gold_price_chain_monthly "
+        "WHERE year = 2026 AND month = 4"
+    ).fetchone()
+    assert april == (91.0, None)
+
+
+def test_price_chain_items_are_the_registered_products():
+    import csv
+
+    from ingestion.plan import load_sources
+
+    src = next(s for s in load_sources() if s.get("dataset") == CHAIN)
+    with (run_local.SEED_DIR / "chain_item.csv").open(newline="") as f:
+        seeded = [r["item_code"] for r in csv.DictReader(f)]
+    assert seeded == src["filters"]["coicop18"]
