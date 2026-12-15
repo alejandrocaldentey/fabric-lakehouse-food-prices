@@ -24,7 +24,8 @@ DOC_OUT = ROOT / "docs" / "decisions.md"
 SEVERITIES = ("high", "medium")
 CATEGORIES = {"market", "forecast", "data", "model"}
 EXPOSURES = {"cost", "price", "volume", "trust"}
-PLAY_FIELDS = {"question", "data", "kpi", "horizon", "exposure"}
+NEEDS = {"public", "client"}  # can the play be built from this repo's public data alone?
+PLAY_FIELDS = {"question", "data", "kpi", "horizon", "exposure", "needs"}
 
 # One comparison per level, so the same condition renders as SQL here and as DAX in the
 # semantic model (semantic/build.py) without a translator that could drift.
@@ -94,6 +95,8 @@ def load(
                 raise RuleError(
                     f"play {rule_id}/{role_id}: exposure must be one of {sorted(EXPOSURES)}"
                 )
+            if play["needs"] not in NEEDS:
+                raise RuleError(f"play {rule_id}/{role_id}: needs must be one of {sorted(NEEDS)}")
     return rules, books
 
 
@@ -162,6 +165,15 @@ def render_doc(rules: list[dict], books: dict) -> str:
         )
     lines += ["", "## Roles", ""]
     lines += [f"- **{r['label']}** — {r['focus']}" for r in books["roles"]]
+    plays = [p for ps in books["plays"].values() for p in ps.values()]
+    public = sum(p["needs"] == "public" for p in plays)
+    lines += [
+        "",
+        (
+            f"{len(plays)} plays: {public} can be built from the public data in this repo; "
+            f"{len(plays) - public} need the company's own data (`needs: client`)."
+        ),
+    ]
     for r in rules:
         plays = books["plays"].get(r["id"], {})
         if not plays:
@@ -170,13 +182,13 @@ def render_doc(rules: list[dict], books: dict) -> str:
             "",
             f"## When `{r['id']}` fires",
             "",
-            "| Role | Business question | Data action | KPI | Horizon | P&L exposure |",
-            "|---|---|---|---|---|---|",
+            "| Role | Business question | Data action | KPI | Horizon | P&L exposure | Data needed |",
+            "|---|---|---|---|---|---|---|",
         ]
         for role_id, p in plays.items():
             lines.append(
                 f"| {roles[role_id]['label']} | {p['question']} | {p['data']} | {p['kpi']} | "
-                f"{p['horizon']} | {p['exposure']} |"
+                f"{p['horizon']} | {p['exposure']} | {p['needs']} |"
             )
     return "\n".join(lines) + "\n"
 
