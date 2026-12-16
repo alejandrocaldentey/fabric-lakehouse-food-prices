@@ -90,3 +90,21 @@ def test_conditions_outside_the_portable_grammar_are_rejected(tmp_path, when):
     path = _rules_file(tmp_path, lambda rs: rs[0]["levels"][0].update(when=when))
     with pytest.raises(build.RuleError, match="one comparison"):
         build.load(rules_path=path)
+
+
+def test_every_play_says_whether_it_needs_client_data():
+    _, books = build.load()
+    needs = [p["needs"] for plays in books["plays"].values() for p in plays.values()]
+    assert len(needs) == 23
+    assert needs.count("public") == 6
+
+
+def test_play_with_unknown_needs_is_rejected(tmp_path):
+    import yaml
+
+    raw = yaml.safe_load(build.PLAYBOOKS.read_text())
+    raw["plays"]["data_stale"]["hod_retail"]["needs"] = "maybe"
+    path = tmp_path / "playbooks.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    with pytest.raises(build.RuleError, match="needs must be"):
+        build.load(playbooks_path=path)

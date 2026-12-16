@@ -3,7 +3,12 @@
 # because an alert nobody can act on is noise. The decision stays with the business owner;
 # the data team owns the evidence. `exposure` says which P&L line the signal touches
 # (cost, price, volume) or whether it is about trust in the numbers.
-# Provisionally approved by Alejandro Caldentey on 2026-11-26; a detailed review is pending.
+# `needs` says whether the play can be built from the public data in this repo (`public`) or
+# needs the company's own data: bills of materials, sales, contracts, elasticities (`client`).
+# Coverage is deliberate: procurement acts on input costs, not on the consumer food premium, so
+# food_inflation_premium has no procurement play; data_stale and model_drift are trust rules that
+# the Head of Data resolves, and the other roles consume the fix through them.
+# Reviewed role by role and approved by Alejandro Caldentey on 2026-12-15.
 # Every number a play quotes is a fact in decisions/facts.yaml, recomputed after each live build.
 # Rendered into docs/decisions.md.
 
@@ -31,6 +36,7 @@ plays:
       kpi: COGS inflation vs list-price inflation (pp)
       horizon: 0-3 months
       exposure: cost
+      needs: client
     hod_retail:
       question: Which supplier price-increase requests should we expect in the next two quarters, and how big should
         they be?
@@ -39,6 +45,7 @@ plays:
       kpi: Requested increase minus input-cost increase (pp)
       horizon: 3-6 months
       exposure: cost
+      needs: client
     procurement_analytics:
       question: Should we lock volume now or keep contracts short? Since 2001, after a farm-gate move of 10% or
         more, the next year's move was smaller in 77% of 148 cases and reversed in 41%.
@@ -47,6 +54,7 @@ plays:
       kpi: Share of next 12 months' volume under fixed price
       horizon: 0-3 months
       exposure: cost
+      needs: client
     pricing_analytics:
       question: How much of this shock will reach our costs next year (about 0.25 points per point of farm-gate
         inflation), and how much volume would each point of price increase cost?
@@ -54,6 +62,7 @@ plays:
       kpi: Volume at risk per point of price increase
       horizon: 3-6 months
       exposure: price
+      needs: client
   margin_squeeze:
     hod_manufacturer:
       question: Which SKUs and drivers explain the margin loss, and which can we act on this quarter?
@@ -61,24 +70,28 @@ plays:
       kpi: Gross margin bridge by driver (pp)
       horizon: 0-3 months
       exposure: cost
+      needs: client
     hod_retail:
       question: Which suppliers are absorbing costs now and most likely to push them through next?
       data: Score suppliers by exposure to the squeezed commodities so negotiators start with the riskiest.
       kpi: Spend exposed to squeezed categories (%)
       horizon: 3-6 months
       exposure: cost
+      needs: client
     procurement_analytics:
       question: Are supplier quotes below what their inputs justify, and how long can that last?
       data: Should-cost models per category built on the farm-gate index and its one-year lag.
       kpi: Should-cost vs quoted price (%)
       horizon: 0-3 months
       exposure: cost
+      needs: client
     pricing_analytics:
       question: Where is a price increase justified by costs and least likely to cost volume?
       data: Rank SKUs by cost gap and price elasticity.
       kpi: Margin recovered per point of volume lost
       horizon: 0-3 months
       exposure: price
+      needs: client
   margin_expansion:
     hod_manufacturer:
       question: Can we justify our next price increase with input-cost evidence when retailers push back?
@@ -87,24 +100,28 @@ plays:
       kpi: Our price change vs input-cost change (pp)
       horizon: 3-6 months
       exposure: price
+      needs: client
     hod_retail:
       question: Where are shelf prices running ahead of costs, and can we explain each gap to a regulator?
       data: Monitor shelf vs input-cost gaps by category with alerts; keep the lineage auditable.
       kpi: Shelf vs farm-gate gap by category (pp)
       horizon: 0-3 months
       exposure: price
+      needs: public
     procurement_analytics:
       question: 'If farm-gate costs do not explain supplier quotes, what does: energy, labour or logistics?'
       data: Extend the cost model with energy and labour indices so quotes are decomposed by driver.
       kpi: Share of quote increase explained by each driver
       horizon: 3-6 months
       exposure: cost
+      needs: client
     pricing_analytics:
       question: Is there room to invest in price while input costs ease, before competitors do?
       data: Track competitor price indices against ours and the farm-gate index.
       kpi: Our price index vs competitors (base 100)
       horizon: 0-3 months
       exposure: price
+      needs: client
   food_inflation_premium:
     hod_manufacturer:
       question: Are customers trading down to private label in our categories, and how early can we see it?
@@ -112,18 +129,21 @@ plays:
       kpi: Private-label share in our categories (%)
       horizon: 3-6 months
       exposure: volume
+      needs: client
     hod_retail:
       question: Are we protecting price perception on the products customers remember (key-value items)?
       data: A governed list of key-value items with price-perception tracking.
       kpi: Basket price index of key-value items
       horizon: 0-3 months
       exposure: price
+      needs: client
     pricing_analytics:
       question: Have price elasticities changed now that food outpaces other prices?
       data: Re-estimate elasticity models with the food inflation premium as a feature.
       kpi: Elasticity change vs last estimate
       horizon: 0-3 months
       exposure: volume
+      needs: client
   forecast_food_inflation:
     hod_manufacturer:
       question: What happens to next year's margin at the low and high end of the forecast range?
@@ -131,37 +151,45 @@ plays:
       kpi: Budget margin at both ends of the interval
       horizon: next budget cycle
       exposure: cost
+      needs: client
     hod_retail:
       question: Which forecast bound does each category plan use, and do all plans cite the same run?
       data: Publish the forecast as a certified metric with its model version.
       kpi: Plans using the certified forecast (%)
       horizon: next budget cycle
       exposure: trust
+      needs: public
     procurement_analytics:
       question: Is it worth buying ahead of the forecast, given storage capacity and shelf life?
       data: Combine the forecast with storage capacity and shelf life in a buy-timing model.
       kpi: Cost avoided vs buying at forecast prices
       horizon: 3-12 months
       exposure: cost
+      needs: client
     pricing_analytics:
-      question: Which price changes should trigger automatically if the forecast crosses a threshold?
-      data: Encode price triggers as rules on the published forecast, versioned like these alerts.
-      kpi: Time from trigger to price change (days)
+      question: Which price-change proposals should be ready for the pricing owner when the forecast crosses
+        a threshold?
+      data: Encode triggers as rules on the published forecast that open a proposal for the pricing owner to
+        approve, versioned like these alerts.
+      kpi: Time from trigger to approved decision (days)
       horizon: 3-12 months
       exposure: price
+      needs: client
   data_stale:
     hod_manufacturer:
       question: Which decisions this month rest on this country's provisional numbers?
       data: Show freshness next to every metric; fall back to the last complete year with a visible flag.
-      kpi: Decisions taken on stale data (count)
+      kpi: Reports this month showing provisional data without a flag (%)
       horizon: now
       exposure: trust
+      needs: public
     hod_retail:
       question: Are we benchmarking suppliers on numbers that are out of date?
       data: A freshness SLA per source in the data contract; alert the owner, not the consumer.
       kpi: Sources within freshness SLA (%)
       horizon: now
       exposure: trust
+      needs: public
   model_drift:
     hod_manufacturer:
       question: Can we still trust the point forecast, or should plans switch to the interval or the baseline?
@@ -169,9 +197,11 @@ plays:
       kpi: Recent vs long-run forecast error (x)
       horizon: now
       exposure: trust
+      needs: public
     hod_retail:
       question: Do planners know the forecast is under review and which fallback to use?
       data: Route drift alerts to the model owner with the backtest attached; record the decision in an ADR.
-      kpi: Time to resolve a drift alert (days)
+      kpi: Plans switched to the fallback within one week of the alert (%)
       horizon: now
       exposure: trust
+      needs: public
