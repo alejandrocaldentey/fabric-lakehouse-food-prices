@@ -1,6 +1,6 @@
 # ADR 0017 — An agent that answers with the certified metrics, and is measured
 
-- **Status:** Proposed — pending signature by Alejandro Caldentey
+- **Status:** Accepted — signed off by Alejandro Caldentey on 2026-12-18
 - **Date:** 2026-12-18
 - **Deciders:** Alejandro Caldentey
 
