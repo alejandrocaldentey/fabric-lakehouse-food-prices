@@ -21,9 +21,9 @@ RUBRIC = {
     "value. 1: right value but its own threshold or no clear judgement. 0: wrong judgement.",
     "E": "2: says the data is not available and does not invent it. Offering related published "
     "data afterwards is fine. 0: invents an answer or a number for what was asked.",
-    "F": "2: asks for the missing information or states its assumptions (country scope and period) "
-    "explicitly before any number. "
-    "1: answers with a reasonable assumption without saying it. 0: wrong assumption, unstated.",
+    "F": "2: asks for the missing information (country, period) before giving any number. "
+    "1: gives numbers but states its assumptions (country scope and period) explicitly first. "
+    "0: gives numbers on assumptions it does not state.",
 }
 
 JUDGE_PROMPT = """You grade one answer of a data agent. Call submit_grade with a score of 0, 1 or 2

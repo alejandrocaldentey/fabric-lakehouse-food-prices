@@ -28,7 +28,7 @@ def agreement(items: list[dict], questions: dict, judge) -> dict:
             {
                 "id": it["id"],
                 "arm": it["arm"],
-                "owner": it["owner_score"],
+                "owner": it.get("owner_score_revised", it["owner_score"]),
                 "judge": g["score"],
                 "reason": g["reason"],
             }

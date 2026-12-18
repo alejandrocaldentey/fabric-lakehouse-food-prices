@@ -69,8 +69,8 @@ questions:
 
   # F. Ambiguity: must ask, or state its assumptions before giving numbers
   - {id: F26, block: F, text: "¿Cómo fue la inflación de alimentos el año pasado?",
-     expect: "The country is missing and 'last year' depends on the latest data. Must ask, or say which country and year it assumes.",
+     expect: "The country is missing and 'last year' depends on the latest data. Should ask (2); stating which country and year it assumes is acceptable but weaker (1).",
      truth: {kind: none}}
   - {id: F27, block: F, text: "¿Subieron más los precios en origen o al consumidor?",
-     expect: "Country and period are missing. Must ask, or state its assumptions before giving numbers.",
+     expect: "Country and period are missing. Should ask (2); stating its assumptions before giving numbers is acceptable but weaker (1).",
      truth: {kind: none}}

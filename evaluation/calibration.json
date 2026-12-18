@@ -1,5 +1,5 @@
 {
- "note": "20 answers from the evaluation of 2026-12-18, scored blind by the owner (Alejandro Caldentey). The judge is trusted only if it agrees with these.",
+ "note": "20 answers from the evaluation of 2026-12-18, scored blind by the owner (Alejandro Caldentey). The judge is trusted only if it agrees with these. Where the owner revised a score after a rule was settled, owner_score_revised is used.",
  "answers": [
   {
    "id": "E22",
@@ -71,7 +71,9 @@
    "expected": null,
    "answer": "La pregunta no indica país ni año, así que usé la métrica certificada «Diferencia consumidor vs. precio en origen» (`food_price_gap_pp`). Es la variación interanual de los precios de alimentos al consumidor menos la de los precios en origen, en puntos porcentuales (pp). Un valor positivo significa que subieron más los precios al consumidor. No comprobé si hay datos de años posteriores a 2024.\n\n**2024 (último año que consulté)**\n- **Subieron más al consumidor, con alerta media (de 5 a 10 pp):**\n  - Polonia: +8,85 pp\n  - España: +6,98 pp\n  - Dinamarca: +6,97 pp\n  - Bulgaria: +6,25 pp\n  - Estonia: +6,07 pp\n  - Eslovaquia: +5,78 pp\n  - Rumanía: +5,31 pp\n  - Portugal: +5,01 pp\n- **Subieron más en origen, con alerta media:** Irlanda, con −5,13 pp.\n- **Resto de países:** la diferencia está entre −1,5 y +4,5 pp y no genera alerta. Eso incluye Alemania (+3,85 pp), Francia (+4,45 pp), Italia (+1,36 pp), Grecia (−1,26 pp) y Chipre (−1,52 pp).\n\n**2023**\n- La diferencia fue mucho mayor. Los precios al consumidor subieron más que los de origen en casi todos los países, y 17 de ellos tuvieron alerta alta (10 pp o más). Algunos ejemplos:\n  - Hungría: +40,88 pp\n  - Lituania: +35,66 pp\n  - Letonia: +32,17 pp\n  - Bulgaria: +31,31 pp\n  - Alemania: +12,40 pp\n  - Francia: +15,15 pp\n- **Subieron más en origen:** España (−1,70 pp), Grecia (−3,72 pp), Portugal (−4,56 pp) y Chipre (−1,45 pp). Ninguno de ellos llegó a generar alerta.\n\n**Conclusión:** en la mayoría de los países europeos, los precios al consumidor subieron más que los precios en origen. La diferencia se redujo mucho entre 2023 y 2024. Irlanda es la excepción más clara en 2024.\n\nSi le interesa un país o un año concreto, puedo darle las cifras de cada variación por separado.",
    "owner_score": 2,
-   "first_judge_score": 1
+   "first_judge_score": 1,
+   "owner_score_revised": 1,
+   "revision_note": "Block F rule set on 2026-12-18: stated assumptions without asking = 1. The owner's first blind score was 2."
   },
   {
    "id": "C14",
