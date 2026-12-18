@@ -51,7 +51,7 @@ Evidence: in dbt Labs' 2026 benchmark the same model reached 98.2% through a sem
 - ✅ No running cost unless an evaluation is run.
 - ⚠️ Questions outside the catalogue get "I don't know". That is the intended behaviour, and the evaluation counts it.
 - ⚠️ No live demo chat. A reviewer has to read recorded answers or run the server themselves.
-- ⚠️ The index-level metrics are not in `food_price_diamond` yet; until they are published, the tools say so.
+- ⚠️ The public read-only key is in the dashboard anyway; the server reads it from an environment variable, never from the repo.
 
 ## When we would revisit
 

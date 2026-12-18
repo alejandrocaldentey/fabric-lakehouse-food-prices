@@ -57,6 +57,15 @@ An agent is only as reliable as the architecture under it. Every case in
 **Next:** read-only tools over the certified metrics, so that any assistant can ask and none can write its
 own formula. Then the 27 questions, with the score published whatever it is.
 
+## Ask the data (agent tools, ADR 0017)
+
+Three read-only tools over the certified metrics, served over MCP: `list_metrics`, `get_metric`, `compare_countries`. No tool takes SQL; an unknown metric, country or year is refused, not guessed.
+
+```bash
+pip install -e ".[agent]"
+SUPABASE_URL=https://urfygzyojmdrohqulvod.supabase.co SUPABASE_ANON_KEY=<public key of the demo> python -m agent.server
+```
+
 ## Decisions
 
 | ADR | Decision | Status |
