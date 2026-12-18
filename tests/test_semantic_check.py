@@ -118,3 +118,39 @@ def test_a_severity_above_the_grain_is_caught():
 def test_dry_run_needs_no_credentials(capsys):
     assert check.main(["--environment", "prod", "--dry-run"]) == 0
     assert "SUMMARIZECOLUMNS" in capsys.readouterr().out
+
+
+# --- which refresh is ours (7 and 18 Dec 2026: a cancelled automatic refresh failed a good load)
+from semantic.check import own_request_id, refresh_outcome
+
+OURS = "ccccdddd-2222-eeee-3333-ffff4444aaaa"
+AUTO_CANCELLED = {"requestId": "auto-1", "refreshType": "Scheduled", "status": "Failed",
+                  "serviceExceptionJson": "The scheduled refresh is cancelled because a new refresh is detected"}
+
+
+def test_request_id_comes_from_location():
+    headers = {"Location": f"https://api.powerbi.com/v1.0/myorg/groups/g/datasets/d/refreshes/{OURS}",
+               "x-ms-request-id": "other"}
+    assert own_request_id(headers) == OURS
+
+
+def test_request_id_falls_back_to_header():
+    assert own_request_id({"x-ms-request-id": OURS}) == OURS
+
+
+def test_a_cancelled_automatic_refresh_on_top_is_not_our_failure():
+    history = [AUTO_CANCELLED, {"requestId": OURS, "status": "Completed"}]
+    assert refresh_outcome(history, OURS) == ("ok", "")
+
+
+def test_our_own_failure_still_fails():
+    history = [{"requestId": OURS, "status": "Failed", "serviceExceptionJson": "boom"}]
+    assert refresh_outcome(history, OURS) == ("failed", "boom")
+
+
+def test_our_refresh_not_listed_yet_keeps_waiting():
+    assert refresh_outcome([AUTO_CANCELLED], OURS) == ("pending", "")
+
+
+def test_without_an_id_the_old_behaviour_is_kept():
+    assert refresh_outcome([AUTO_CANCELLED], None)[0] == "failed"
