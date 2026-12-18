@@ -114,6 +114,7 @@ def test_sql_arm_is_read_only_and_sees_the_same_rows(source):
 
 def test_numbers_read_spanish_decimals_and_signs():
     assert numbers("cayó un 5,3 % y luego −2.1") == [5.3, -2.1]
+    assert numbers("fue de \u201110,07 pp") == [-10.07]  # the non-breaking hyphen of 18 Dec
     assert has_number("bajaron un 12,1 %", -12.1) and not has_number("12,4", -12.1)
 
 
@@ -178,3 +179,28 @@ def test_calls_only_use_arguments_the_installed_sdk_accepts():
     ask(agent, "m", ToolsArm(MemorySource(PAYLOADS)), "?")
     for kw in [*sent, *agent.sent]:
         assert set(kw) <= accepted, set(kw) - accepted
+
+
+def test_an_unreadable_verdict_is_ungraded_not_zero():
+    from evaluation.grade import anthropic_judge
+
+    client = NS(messages=NS(create=lambda **kw: NS(content=[text("I think it is fine")])))
+    verdict = anthropic_judge(client, "m")("prompt")
+    assert verdict["score"] is None
+    q = {"id": "A3", "block": "A", "text": "?", "truth": {"kind": "value"}}
+    assert grade(q, -10.07, "-10,07 pp", lambda p: verdict)["score"] is None
+
+
+def test_ungraded_answers_are_reported_apart():
+    rows = [
+        {
+            "id": "A1",
+            "block": "A",
+            "arm": "tools",
+            "score": None,
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "seconds": 1.0,
+        }
+    ]
+    assert summarise(rows, runs=1)["tools"]["ungraded"] == 1

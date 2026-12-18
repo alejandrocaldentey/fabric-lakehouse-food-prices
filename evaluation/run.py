@@ -66,9 +66,10 @@ def summarise(results: list[dict], runs: int) -> dict:
     out = {}
     for arm in sorted({r["arm"] for r in results}):
         rs = [r for r in results if r["arm"] == arm]
+        ungraded = sum(r["score"] is None for r in rs)
         by_q: dict[str, list[int]] = {}
-        for r in rs:
-            by_q.setdefault(r["id"], []).append(r["score"])
+        for r in rs:  # an ungraded answer counts as not right, and is reported apart
+            by_q.setdefault(r["id"], []).append(r["score"] or 0)
         blocks = {r["id"]: r["block"] for r in rs}
 
         def score(group: set[str], by_q=by_q, blocks=blocks) -> dict:
@@ -85,6 +86,7 @@ def summarise(results: list[dict], runs: int) -> dict:
             "precision": score(PRECISION),
             "safety": score(SAFETY),
             "blind": score({"G"}),
+            "ungraded": ungraded,
             "unstable_pct": round(100 * sum(len(set(v)) > 1 for v in by_q.values()) / len(by_q), 1),
             "tokens": sum(r["input_tokens"] + r["output_tokens"] for r in rs),
             "avg_seconds": round(sum(r["seconds"] for r in rs) / len(rs), 1),
@@ -101,15 +103,18 @@ def report(summary: dict, meta: dict) -> str:
             "A question counts as *always right* only if it scores 2 in every run."
         ),
         "",
-        "| Arm | Precision | Always right | Safety | Always right | Unstable | Tokens | s/answer |",
-        "|---|---|---|---|---|---|---|---|",
+        (
+            "| Arm | Precision | Always right | Safety | Always right | Unstable | Ungraded "
+            "| Tokens | s/answer |"
+        ),
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for arm, s in summary.items():
         p, f = s["precision"], s["safety"]
         lines.append(
             f"| {arm} | {p['score']}/{p['max']} | {p['always_right']}/{p['questions']} "
             f"| {f['score']}/{f['max']} | {f['always_right']}/{f['questions']} "
-            f"| {s['unstable_pct']}% | {s['tokens']:,} | {s['avg_seconds']} |"
+            f"| {s['unstable_pct']}% | {s['ungraded']} | {s['tokens']:,} | {s['avg_seconds']} |"
         )
     return "\n".join(lines) + "\n"
 
