@@ -34,13 +34,24 @@ def load_questions(limit: int | None = None) -> list[dict]:
 
 
 def evaluate(client, judge, source, arms, questions, runs: int, model: str) -> dict:
-    results = []
+    """Stops at the first API error and keeps what it has.
+
+    On 18 Dec 2026 a run lost every answer when the credit ran out half way.
+    """
+    results, stopped = [], None
     for q in questions:
         exp = expected(source, q["truth"]) if q.get("truth") else None
         for arm in arms:
             for i in range(runs):
-                t = ask(client, model, arm, q["text"])
-                g = grade(q, exp, t.answer, judge)
+                if stopped:
+                    break
+                try:
+                    t = ask(client, model, arm, q["text"])
+                    g = grade(q, exp, t.answer, judge)
+                except Exception as exc:  # noqa: BLE001 - any API failure ends the run, kept
+                    stopped = f"{q['id']} {arm.name} run {i + 1}: {type(exc).__name__}: {exc}"[:500]
+                    break
+                print(f"{q['id']} {arm.name} run {i + 1}: {g['score']}", flush=True)
                 results.append(
                     {
                         "id": q["id"],
@@ -59,7 +70,7 @@ def evaluate(client, judge, source, arms, questions, runs: int, model: str) -> d
                         "transcript": t.messages,
                     }
                 )
-    return {"results": results, "summary": summarise(results, runs)}
+    return {"results": results, "summary": summarise(results, runs), "stopped_early": stopped}
 
 
 def summarise(results: list[dict], runs: int) -> dict:
@@ -155,12 +166,14 @@ def main(argv: list[str] | None = None) -> int:
     stem = args.out / meta["date"]
     stem.with_suffix(".json").write_text(json.dumps(meta | run, ensure_ascii=False, indent=1))
     text = report(run["summary"], meta)
+    if run["stopped_early"]:
+        text += f"\n**Stopped early, partial results:** {run['stopped_early']}\n"
     stem.with_suffix(".md").write_text(text)
     print(text)
     if summary_file := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary_file, "a") as fh:
             fh.write(text)
-    return 0
+    return 1 if run["stopped_early"] else 0
 
 
 if __name__ == "__main__":

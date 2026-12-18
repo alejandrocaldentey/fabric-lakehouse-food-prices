@@ -253,3 +253,39 @@ def test_judge_does_not_force_the_tool():
     verdict = anthropic_judge(SimpleNamespace(messages=Msgs()), "m")("p")
     assert verdict["score"] == 2
     assert seen["tool_choice"] == {"type": "auto"} and "submit_grade" in seen["system"]
+
+
+def test_run_keeps_partial_results_when_the_api_fails():
+    from types import SimpleNamespace
+
+    from evaluation import run as run_mod
+
+    calls = {"n": 0}
+
+    def fake_ask(client, model, arm, text):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("credit balance is too low")
+        return SimpleNamespace(
+            answer="24,78", tool_calls=[], input_tokens=1, output_tokens=1, seconds=0.1, messages=[]
+        )
+
+    orig = run_mod.ask
+    run_mod.ask = fake_ask
+    try:
+        qs = [
+            {"id": i, "block": "E", "text": "x", "expect": "e", "truth": {"kind": "none"}}
+            for i in ("E21", "E22")
+        ]
+        out = run_mod.evaluate(
+            None,
+            lambda p: {"score": 2, "reason": "ok"},
+            None,
+            [SimpleNamespace(name="tools")],
+            qs,
+            1,
+            "m",
+        )
+    finally:
+        run_mod.ask = orig
+    assert len(out["results"]) == 1 and "credit" in out["stopped_early"]
