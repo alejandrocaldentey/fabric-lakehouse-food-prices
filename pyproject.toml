@@ -12,13 +12,17 @@ dev = ["pytest>=8", "ruff>=0.5", "deltalake>=1.0,<2", "pyarrow>=17"]
 deploy = ["fabric-cicd>=1.5,<2", "azure-identity>=1.19"]
 # The OneLake load job (ADR 0015).
 onelake = ["deltalake>=1.0,<2", "pyarrow>=17", "azure-identity>=1.19"]
+# The MCP server of the agent (ADR 0017). Tests skip the server check without it.
+agent = ["mcp>=2,<3"]
+# The evaluation of the agent (ADR 0017): workflow `eval`, run by hand.
+eval = ["anthropic>=0.60"]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["ingestion*", "cost*", "transform*", "quality*", "metrics*", "ml*", "decisions*", "governance*", "publish*", "semantic*", "infra*"]
+include = ["ingestion*", "cost*", "transform*", "quality*", "metrics*", "ml*", "decisions*", "governance*", "publish*", "semantic*", "infra*", "agent*", "evaluation*"]
 
 [tool.ruff]
 line-length = 100

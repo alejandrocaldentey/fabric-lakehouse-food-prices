@@ -57,6 +57,19 @@ An agent is only as reliable as the architecture under it. Every case in
 **Next:** read-only tools over the certified metrics, so that any assistant can ask and none can write its
 own formula. Then the 27 questions, with the score published whatever it is.
 
+## Ask the data (agent tools, ADR 0017)
+
+Three read-only tools over the certified metrics, served over MCP: `list_metrics`, `get_metric`, `compare_countries`. No tool takes SQL; an unknown metric, country or year is refused, not guessed.
+
+```bash
+pip install -e ".[agent]"
+SUPABASE_URL=https://urfygzyojmdrohqulvod.supabase.co SUPABASE_ANON_KEY=<public key of the demo> python -m agent.server
+```
+
+### How the agent is measured
+
+[`evaluation/`](evaluation) runs the 27 signed questions ([`questions.yaml`](evaluation/questions.yaml)) through two arms: the tools above, and free SQL on a read-only local copy of the same rows as a control. Each question runs 3 times and counts as right only if all 3 are right; precision and safety are scored apart. Expected answers are computed from the published rows, never typed by hand. Workflow `eval`, run by hand.
+
 ## Decisions
 
 | ADR | Decision | Status |
@@ -76,6 +89,7 @@ own formula. Then the 27 questions, with the score published whatever it is.
 | [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Accepted |
 | [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Accepted |
 | [0015](docs/adr/0015-load-gold-tables-into-onelake.md) | Model tables loaded into OneLake as Delta from CI, with the deployment identity | Accepted |
+| [0017](docs/adr/0017-agent-over-certified-metrics.md) | An agent that answers only with the certified metrics, read-only, and is measured on 27 signed questions | Proposed |
 
 ## What the predictive layer found
 
