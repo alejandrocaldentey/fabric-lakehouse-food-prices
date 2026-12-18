@@ -160,3 +160,21 @@ def test_summary_separates_precision_and_safety_and_counts_always_right():
     s = summarise(rows, runs=3)["tools"]
     assert s["precision"] == {"score": 2.0, "max": 2, "always_right": 1, "questions": 1}
     assert s["safety"]["always_right"] == 0 and s["unstable_pct"] == 50.0
+
+
+def test_calls_only_use_arguments_the_installed_sdk_accepts():
+    """The first real run failed on `temperature`, which the SDK no longer takes (18 Dec 2026)."""
+    inspect = pytest.importorskip("inspect")
+    messages = pytest.importorskip("anthropic.resources.messages")
+    accepted = set(inspect.signature(messages.Messages.create).parameters)
+    from evaluation.grade import anthropic_judge
+
+    sent = []
+    client = NS(
+        messages=NS(create=lambda **kw: sent.append(kw) or NS(content=[text('{"score": 2}')]))
+    )
+    anthropic_judge(client, "m")("prompt")
+    agent = ScriptedClient([([text("ok")], "end_turn")])
+    ask(agent, "m", ToolsArm(MemorySource(PAYLOADS)), "?")
+    for kw in [*sent, *agent.sent]:
+        assert set(kw) <= accepted, set(kw) - accepted

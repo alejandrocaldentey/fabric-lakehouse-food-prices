@@ -78,7 +78,6 @@ def anthropic_judge(client, model: str):
         resp = client.messages.create(
             model=model,
             max_tokens=200,
-            temperature=0,
             messages=[{"role": "user", "content": prompt}],
         )
         text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
