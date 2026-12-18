@@ -204,3 +204,11 @@ def test_ungraded_answers_are_reported_apart():
         }
     ]
     assert summarise(rows, runs=1)["tools"]["ungraded"] == 1
+
+
+def test_an_answer_with_no_text_is_marked_not_silent(source):
+    thinking = NS(type="thinking", model_dump=lambda: {"type": "thinking", "thinking": "..."})
+    client = ScriptedClient([([thinking], "max_tokens")])
+    t = ask(client, "m", ToolsArm(source), "?")
+    assert t.answer == "(empty answer: stop_reason=max_tokens)"
+    assert client.sent[0]["max_tokens"] >= 4096

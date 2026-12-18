@@ -25,12 +25,13 @@ Evidence: in dbt Labs' 2026 benchmark the same model reached 98.2% through a sem
 
 **Option C.**
 
-- **Three tools, read-only, no SQL parameter:**
+- **Read-only tools, no SQL parameter (three at first, four since the first evaluation):**
   - `list_metrics()`: name, unit, meaning, status (certified or experimental) of every published metric.
   - `get_metric(metric, countries, years)`: values at the country-year grain, with the source and the run that published them.
   - `compare_countries(metric, year, top)`: a ranking for one year.
 
   Few tools with clear names, because every tool is one more choice for the model ([Anthropic, *Writing effective tools for agents*](https://www.anthropic.com/engineering/writing-tools-for-agents)). Inputs are checked against the catalogue: an unknown metric, country or year returns an error the model must report, never a guess.
+  - `aggregate(metric, year, countries)`: *added on 2026-12-18 after the first evaluation.* The unweighted mean across countries, only where the catalogue allows one (`rollup` in [`metrics.yaml`](../../metrics/metrics.yaml)); it refuses the others and always says the mean is unweighted. Without it the agent could not answer question C15 and could only refuse.
 - **Protocol:** a Model Context Protocol (MCP) server in `agent/`, so any MCP client can use it. The evaluation runner calls the same functions.
 - **What it may touch:** the public demo tables `food_price_metric` and `food_price_diamond`, through the public read-only key that the dashboard already uses. Row-level security allows `select` only ([ADR 0008](0008-public-demo-supabase-vercel.md)): no new database user, no schema change, no write path. The tools never fetch a URL the model provides. These controls follow the least-privilege and read-only advice given for agents on databases ([OWASP MCP Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html), [Supabase](https://supabase.com/docs/guides/ai-tools/mcp)).
 - **Who pays:** there is no live public chat. The public page shows the answers recorded in the latest evaluation, so a visitor sees exactly what was measured. Anyone can run the MCP server with their own assistant at no cost to the owner. The evaluation uses an Anthropic API key with a spending cap of **10 EUR a month**, stored by the owner as a GitHub secret.

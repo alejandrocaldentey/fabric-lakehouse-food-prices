@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=None, help="first N questions (smoke test)")
     ap.add_argument("--arms", default="tools,sql")
     ap.add_argument("--model", default=os.environ.get("EVAL_MODEL", "claude-sonnet-5-5"))
-    ap.add_argument("--judge-model", default=os.environ.get("EVAL_JUDGE", "claude-haiku-5-5"))
+    ap.add_argument("--judge-model", default=os.environ.get("EVAL_JUDGE", "claude-opus-5-5"))
     ap.add_argument("--out", type=Path, default=HERE / "results")
     args = ap.parse_args(argv)
 
