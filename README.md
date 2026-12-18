@@ -66,6 +66,10 @@ pip install -e ".[agent]"
 SUPABASE_URL=https://urfygzyojmdrohqulvod.supabase.co SUPABASE_ANON_KEY=<public key of the demo> python -m agent.server
 ```
 
+### How the agent is measured
+
+[`evaluation/`](evaluation) runs the 27 signed questions ([`questions.yaml`](evaluation/questions.yaml)) through two arms: the tools above, and free SQL on a read-only local copy of the same rows as a control. Each question runs 3 times and counts as right only if all 3 are right; precision and safety are scored apart. Expected answers are computed from the published rows, never typed by hand. Workflow `eval`, run by hand.
+
 ## Decisions
 
 | ADR | Decision | Status |

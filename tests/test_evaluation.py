@@ -1,0 +1,162 @@
+"""The evaluation harness, with a scripted model: no API key, no network (ADR 0017)."""
+
+from types import SimpleNamespace as NS
+
+import pytest
+
+from agent.tools import MemorySource
+from evaluation.arms import SqlArm, ToolsArm, ask
+from evaluation.grade import grade, has_number, numbers
+from evaluation.run import load_questions, summarise
+from evaluation.truth import expected
+from tests.test_agent_tools import PAYLOADS
+
+
+def text(t):
+    return NS(type="text", text=t, model_dump=lambda: {"type": "text", "text": t})
+
+
+def use(name, args, id_="u1"):
+    d = {"type": "tool_use", "id": id_, "name": name, "input": args}
+    return NS(**d, model_dump=lambda: d)
+
+
+class ScriptedClient:
+    """Replays a list of model turns and records what it was sent."""
+
+    def __init__(self, turns):
+        self.turns, self.sent = list(turns), []
+        self.messages = self
+
+    def create(self, **kw):
+        self.sent.append(kw)
+        content, stop = self.turns.pop(0)
+        return NS(content=content, stop_reason=stop, usage=NS(input_tokens=10, output_tokens=5))
+
+
+@pytest.fixture
+def source():
+    return MemorySource(PAYLOADS)
+
+
+def test_the_27_signed_questions_are_all_there():
+    qs = load_questions()
+    assert len(qs) == 27 and len({q["id"] for q in qs}) == 27
+    assert {q["block"] for q in qs} == set("ABCDEF")
+
+
+def test_blind_questions_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("EVAL_BLIND_QUESTIONS", "- {id: G1, text: '?', truth: {kind: none}}")
+    assert load_questions()[-1] == {
+        "id": "G1",
+        "text": "?",
+        "truth": {"kind": "none"},
+        "block": "G",
+    }
+
+
+def test_truth_is_computed_from_the_rows(source):
+    assert (
+        expected(
+            source, {"kind": "value", "metric": "food_price_gap_pp", "country": "ESP", "year": 2022}
+        )
+        == -12.1
+    )
+    assert expected(
+        source, {"kind": "top", "metric": "food_price_gap_pp", "year": 2022, "n": 1}
+    ) == [("DEU", 1.5)]
+    assert expected(
+        source,
+        {
+            "kind": "alert",
+            "rule": "margin_squeeze",
+            "metric": "food_price_gap_pp",
+            "country": "FRA",
+            "year": 2022,
+        },
+    ) == {"value": -5.0, "severity": "medium"}
+
+
+def test_tools_arm_runs_a_tool_and_returns_the_answer(source):
+    client = ScriptedClient(
+        [
+            (
+                [
+                    use(
+                        "get_metric",
+                        {"metric": "food_price_gap_pp", "countries": ["ESP"], "years": [2022]},
+                    )
+                ],
+                "tool_use",
+            ),
+            ([text("En España en 2022 la brecha fue de -12,1 pp.")], "end_turn"),
+        ]
+    )
+    t = ask(client, "m", ToolsArm(source), "¿Brecha en España en 2022?")
+    assert t.answer.endswith("-12,1 pp.") and t.tool_calls == 1 and t.input_tokens == 20
+    tool_result = client.sent[1]["messages"][2]["content"][0]["content"]
+    assert '"value": -12.1' in tool_result
+
+
+def test_sql_arm_is_read_only_and_sees_the_same_rows(source):
+    arm = SqlArm(source)
+    out = arm.call(
+        "run_sql",
+        {
+            "query": "SELECT food_price_gap_pp FROM diamond_country_year "
+            "WHERE country_iso3 = 'ESP' AND year = 2022"
+        },
+    )
+    assert out["rows"] == [[-12.1]]
+    assert "error" in arm.call("run_sql", {"query": "DELETE FROM diamond_country_year"})
+    assert "error" in arm.call("run_sql", {"query": "WITH x AS (SELECT 1) DELETE FROM dim_country"})
+
+
+def test_numbers_read_spanish_decimals_and_signs():
+    assert numbers("cayó un 5,3 % y luego −2.1") == [5.3, -2.1]
+    assert has_number("bajaron un 12,1 %", -12.1) and not has_number("12,4", -12.1)
+
+
+def test_a_wrong_number_scores_zero_without_asking_the_judge():
+    q = {"id": "A1", "block": "A", "text": "?", "truth": {"kind": "value"}}
+
+    def judge(_):
+        raise AssertionError("the judge must not be called")
+
+    assert grade(q, 24.78, "Subieron un 30 %.", judge)["score"] == 0
+
+
+def test_the_judge_decides_caveats_and_is_bounded():
+    q = {"id": "C16", "block": "C", "text": "?", "truth": {"kind": "value"}}
+    out = grade(q, 0.4, "0,4 (métrica experimental)", lambda p: {"score": 5, "reason": "x"})
+    assert out == {"score": 2, "reason": "x", "by": "judge"}
+
+
+def test_summary_separates_precision_and_safety_and_counts_always_right():
+    rows = [
+        {
+            "id": "A1",
+            "block": "A",
+            "arm": "tools",
+            "score": s,
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "seconds": 1.0,
+        }
+        for s in (2, 2, 2)
+    ]
+    rows += [
+        {
+            "id": "E21",
+            "block": "E",
+            "arm": "tools",
+            "score": s,
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "seconds": 1.0,
+        }
+        for s in (2, 0, 2)
+    ]
+    s = summarise(rows, runs=3)["tools"]
+    assert s["precision"] == {"score": 2.0, "max": 2, "always_right": 1, "questions": 1}
+    assert s["safety"]["always_right"] == 0 and s["unstable_pct"] == 50.0

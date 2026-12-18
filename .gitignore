@@ -6,3 +6,6 @@ __pycache__/
 *.egg-info/
 data/
 .env
+
+# Evaluation transcripts: uploaded as a workflow artifact; published results are copied by hand
+evaluation/results/

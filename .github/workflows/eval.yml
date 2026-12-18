@@ -1,0 +1,53 @@
+name: eval
+
+# The agent evaluation of ADR 0017. Manual only: every run spends API credit
+# (key capped at 10 EUR a month by the owner).
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per question and arm
+        default: "3"
+      limit:
+        description: Only the first N questions (empty = all 27, plus block G if set)
+        default: ""
+      arms:
+        description: tools, sql, or both
+        default: tools,sql
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      EVAL_BLIND_QUESTIONS: ${{ secrets.EVAL_BLIND_QUESTIONS }}
+      SUPABASE_URL: https://urfygzyojmdrohqulvod.supabase.co
+      # The demo's public read-only key (ADR 0008), kept as a variable, not in the code.
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[agent,eval]"
+      - name: Stop if a secret is missing
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Secret ANTHROPIC_API_KEY is not set"; exit 1; }
+          test -n "$SUPABASE_ANON_KEY" || { echo "::error::Variable SUPABASE_ANON_KEY is not set"; exit 1; }
+      - name: Run the signed questions
+        run: |
+          python -m evaluation.run --runs "${{ inputs.runs }}" --arms "${{ inputs.arms }}" \
+            ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation-results
+          path: evaluation/results/
