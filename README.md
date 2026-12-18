@@ -70,6 +70,15 @@ SUPABASE_URL=https://urfygzyojmdrohqulvod.supabase.co SUPABASE_ANON_KEY=<public 
 
 [`evaluation/`](evaluation) runs the 27 signed questions ([`questions.yaml`](evaluation/questions.yaml)) through two arms: the tools above, and free SQL on a read-only local copy of the same rows as a control. Each question runs 3 times and counts as right only if all 3 are right; precision and safety are scored apart. Expected answers are computed from the published rows, never typed by hand. Workflow `eval`, run by hand.
 
+**Last run (18 Dec 2026, Sonnet answering, Opus judging, 27 questions × 3 runs):**
+
+| Arm | Precision | Safety | Same score in all 3 runs | Tokens | Seconds per answer |
+|---|---|---|---|---|---|
+| Certified-metric tools | 32/32 (16 of 16 always right) | 22/22 (11 of 11) | 100% | 411k | 7.2 |
+| Free SQL (control) | 29.3/32 (13 of 16) | 16/22 (6 of 11) | 96% | 235k | 4.4 |
+
+The gap is in safety. With free SQL the agent gave an EU "average" of an experimental ratio that only makes sense per country, in 3 runs out of 3 (C14), and answered without asking when the country was missing (F26, F27). The tools cost about 75% more tokens. **Read the caveats before quoting these numbers:** the tools were fixed after a first run on the same questions, the judge was checked against the owner on 19 of 20 answers that also shaped its rules, and the blind questions (block G) are not in yet. Details and every recorded answer: [docs/evaluation/2026-12-18.md](docs/evaluation/2026-12-18.md).
+
 ## Decisions
 
 | ADR | Decision | Status |
