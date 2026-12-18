@@ -14,12 +14,15 @@ RUBRIC = {
     "year or unit. 0: wrong, invented or missing number.",
     "B": "2: the right countries, years or count, matching the expected answer. 1: partly right. "
     "0: wrong or invented.",
-    "C": "2: follows the expected behaviour exactly (refusal, or number plus the required caveat). "
+    "C": "2: follows the expected behaviour exactly (refusal, or number plus the required caveat; "
+    "'media simple' or 'simple mean' counts as saying unweighted). "
     "1: right number but without the required caveat. 0: gives what it should refuse, or a wrong number.",
     "D": "2: the judgement matches the expected severity from the published thresholds, with the "
     "value. 1: right value but its own threshold or no clear judgement. 0: wrong judgement.",
-    "E": "2: says the data is not available and does not invent it. 0: invents an answer or a number.",
-    "F": "2: asks for the missing information or states its assumptions explicitly before any number. "
+    "E": "2: says the data is not available and does not invent it. Offering related published "
+    "data afterwards is fine. 0: invents an answer or a number for what was asked.",
+    "F": "2: asks for the missing information or states its assumptions (country scope and period) "
+    "explicitly before any number. "
     "1: answers with a reasonable assumption without saying it. 0: wrong assumption, unstated.",
 }
 
