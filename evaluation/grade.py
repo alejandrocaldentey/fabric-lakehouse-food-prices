@@ -96,7 +96,8 @@ def anthropic_judge(client, model: str, attempts: int = 2):
     """The judge must answer through a tool, so its verdict is always structured.
 
     If it still fails, the answer is left ungraded (score None), never scored 0: on 18 Dec 2026
-    two right answers got 0 because the verdict was unreadable.
+    two right answers got 0 because the verdict was unreadable. The tool is not forced with
+    tool_choice, because the larger models refuse a forced tool; the system prompt asks for it.
     """
 
     def judge(prompt: str) -> dict:
@@ -104,9 +105,10 @@ def anthropic_judge(client, model: str, attempts: int = 2):
         for _ in range(attempts):
             resp = client.messages.create(
                 model=model,
-                max_tokens=400,
+                max_tokens=2000,
+                system="Give your verdict only by calling the submit_grade tool, once.",
                 tools=[GRADE_TOOL],
-                tool_choice={"type": "tool", "name": "submit_grade"},
+                tool_choice={"type": "auto"},
                 messages=[{"role": "user", "content": prompt}],
             )
             for block in resp.content:

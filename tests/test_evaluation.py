@@ -234,3 +234,22 @@ def test_calibration_counts_agreement_and_direction():
     ]
     out = agreement(items, qs, lambda p: {"score": 1, "reason": "r"})
     assert (out["agree"], out["judge_lower"], out["judge_higher"]) == (1, 1, 0)
+
+
+def test_judge_does_not_force_the_tool():
+    """Larger models reject a forced tool_choice (400 on 18 Dec 2026)."""
+    from types import SimpleNamespace
+
+    from evaluation.grade import anthropic_judge
+
+    seen = {}
+
+    class Msgs:
+        def create(self, **kw):
+            seen.update(kw)
+            block = SimpleNamespace(type="tool_use", input={"score": 2, "reason": "ok"})
+            return SimpleNamespace(content=[block])
+
+    verdict = anthropic_judge(SimpleNamespace(messages=Msgs()), "m")("p")
+    assert verdict["score"] == 2
+    assert seen["tool_choice"] == {"type": "auto"} and "submit_grade" in seen["system"]
