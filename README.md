@@ -76,6 +76,7 @@ own formula. Then the 27 questions, with the score published whatever it is.
 | [0013](docs/adr/0013-direct-lake-semantic-model.md) | Semantic model: Direct Lake on OneLake, generated as TMDL from the metric catalogue | Accepted |
 | [0014](docs/adr/0014-alert-thresholds-on-catalogue-metrics.md) | Alert thresholds bound to certified catalogue metrics, compiled to SQL and DAX | Accepted |
 | [0015](docs/adr/0015-load-gold-tables-into-onelake.md) | Model tables loaded into OneLake as Delta from CI, with the deployment identity | Accepted |
+| [0017](docs/adr/0017-agent-over-certified-metrics.md) | An agent that answers only with the certified metrics, read-only, and is measured on 27 signed questions | Proposed |
 
 ## What the predictive layer found
 
