@@ -157,6 +157,7 @@ def compare(con, run: Executor, pairs: list[tuple[str, int]] | None = None) -> l
             out.append(Mismatch(f"all countries {year} {label}", None, actual))
     return out
 
+
 def own_request_id(headers) -> str | None:
     """Id of the refresh this run started: last segment of Location, else x-ms-request-id.
 

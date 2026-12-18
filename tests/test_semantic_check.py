@@ -124,13 +124,19 @@ def test_dry_run_needs_no_credentials(capsys):
 from semantic.check import own_request_id, refresh_outcome
 
 OURS = "ccccdddd-2222-eeee-3333-ffff4444aaaa"
-AUTO_CANCELLED = {"requestId": "auto-1", "refreshType": "Scheduled", "status": "Failed",
-                  "serviceExceptionJson": "The scheduled refresh is cancelled because a new refresh is detected"}
+AUTO_CANCELLED = {
+    "requestId": "auto-1",
+    "refreshType": "Scheduled",
+    "status": "Failed",
+    "serviceExceptionJson": "The scheduled refresh is cancelled because a new refresh is detected",
+}
 
 
 def test_request_id_comes_from_location():
-    headers = {"Location": f"https://api.powerbi.com/v1.0/myorg/groups/g/datasets/d/refreshes/{OURS}",
-               "x-ms-request-id": "other"}
+    headers = {
+        "Location": f"https://api.powerbi.com/v1.0/myorg/groups/g/datasets/d/refreshes/{OURS}",
+        "x-ms-request-id": "other",
+    }
     assert own_request_id(headers) == OURS
 
 
