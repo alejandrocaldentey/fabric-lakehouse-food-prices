@@ -59,7 +59,7 @@ own formula. Then the 27 questions, with the score published whatever it is.
 
 ## Ask the data (agent tools, ADR 0017)
 
-Three read-only tools over the certified metrics, served over MCP: `list_metrics`, `get_metric`, `compare_countries`. No tool takes SQL; an unknown metric, country or year is refused, not guessed.
+Four read-only tools over the certified metrics, served over MCP: `list_metrics`, `get_metric`, `compare_countries` and `aggregate` (only the aggregation the catalogue defines). No tool takes SQL; an unknown metric, country or year is refused, not guessed.
 
 ```bash
 pip install -e ".[agent]"

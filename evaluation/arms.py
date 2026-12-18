@@ -18,6 +18,7 @@ from agent.server import INSTRUCTIONS
 from agent.tools import Source, ToolError, Tools
 
 MAX_TURNS = 8
+MAX_TOKENS = 4096  # 1024 left one answer empty: the model spent it all thinking (18 Dec 2026)
 MAX_SQL_ROWS = 200
 LANGUAGE = " Answer in the language of the question."
 
@@ -55,6 +56,22 @@ TOOL_SPECS = [
         },
     },
 ]
+
+TOOL_SPECS.append(
+    {
+        "name": "aggregate",
+        "description": "Unweighted mean across countries, only where the catalogue allows one.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "metric": {"type": "string"},
+                "year": {"type": "integer"},
+                "countries": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["metric", "year"],
+        },
+    }
+)
 
 SQL_SPEC = [
     {
@@ -155,7 +172,11 @@ def ask(client, model: str, arm, question: str) -> Transcript:
     start = time.monotonic()
     for _ in range(MAX_TURNS):
         resp = client.messages.create(
-            model=model, max_tokens=1024, system=arm.system, tools=arm.specs, messages=messages
+            model=model,
+            max_tokens=MAX_TOKENS,
+            system=arm.system,
+            tools=arm.specs,
+            messages=messages,
         )
         t.input_tokens += resp.usage.input_tokens
         t.output_tokens += resp.usage.output_tokens
@@ -164,6 +185,8 @@ def ask(client, model: str, arm, question: str) -> Transcript:
         uses = [b for b in content if b["type"] == "tool_use"]
         if resp.stop_reason != "tool_use" or not uses:
             t.answer = "\n".join(b["text"] for b in content if b["type"] == "text").strip()
+            if not t.answer:
+                t.answer = f"(empty answer: stop_reason={resp.stop_reason})"
             break
         results = []
         for u in uses:

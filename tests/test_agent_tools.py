@@ -73,7 +73,7 @@ PAYLOADS = {
 
 @pytest.fixture
 def tools():
-    return Tools(MemorySource(PAYLOADS))
+    return Tools(MemorySource(PAYLOADS), rollups={"pass_through_ratio_lag1": "none"})
 
 
 def test_list_metrics_gives_names_units_and_status(tools):
@@ -170,7 +170,7 @@ def test_mcp_server_exposes_exactly_three_tools(tools):
 
     server = build(tools)
     names = sorted(t.name for t in asyncio.run(server.list_tools()))
-    assert names == ["compare_countries", "get_metric", "list_metrics"]
+    assert names == ["aggregate", "compare_countries", "get_metric", "list_metrics"]
     result = asyncio.run(server.call_tool("get_metric", {"metric": "nope"}))
     assert "Unknown metric" in result.content[0].text
 
@@ -201,3 +201,23 @@ def test_values_are_rounded_to_two_decimals():
     }
     out = Tools(MemorySource(payloads)).get_metric("food_price_gap_pp", ["ESP"], [2022])
     assert out["rows"][0]["value"] == -13.14
+
+
+def test_aggregate_is_an_unweighted_mean_and_says_so(tools):
+    out = tools.aggregate("food_price_gap_pp", 2022)
+    assert out["value"] == round((-12.1 - 5.0 + 1.5) / 3, 2) and out["countries"] == 3
+    assert (
+        "Unweighted" in out["aggregation"] and "not an official EU aggregate" in out["aggregation"]
+    )
+
+
+def test_aggregate_refuses_a_metric_the_catalogue_does_not_roll_up(tools):
+    with pytest.raises(ToolError, match="only meaningful per country"):
+        tools.aggregate("pass_through_ratio_lag1", 2022)
+
+
+def test_rollups_come_from_the_real_catalogue():
+    from agent.tools import catalogue_rollups
+
+    rollups = catalogue_rollups()
+    assert rollups["pass_through_ratio_lag1"] == "none" and rollups["food_price_gap_pp"] == "mean"

@@ -16,7 +16,9 @@ from agent.tools import RestSource, ToolError, Tools
 INSTRUCTIONS = (
     "Answer questions about how farm-gate price changes reach consumer food prices in Europe, "
     "using only these tools. Always state the country, the year and the unit. If no metric "
-    "answers the question, say you do not know; never compute a formula of your own."
+    "answers the question, say you do not know; never compute a formula of your own. "
+    "Averages across countries only through the aggregate tool. If the question does not say "
+    "which country or which period, ask the user before giving any number."
 )
 
 
@@ -49,6 +51,11 @@ def build(tools: Tools):
     ) -> dict:
         """Rank countries by one metric in one year."""
         return safe(tools.compare_countries, metric, year, top, highest_first)
+
+    @server.tool()
+    def aggregate(metric: str, year: int, countries: list[str] | None = None) -> dict:
+        """Unweighted mean across countries, only where the catalogue allows one."""
+        return safe(tools.aggregate, metric, year, countries)
 
     return server
 

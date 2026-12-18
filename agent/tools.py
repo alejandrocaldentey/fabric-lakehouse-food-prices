@@ -30,9 +30,23 @@ class Source(Protocol):
     ) -> list[dict]: ...
 
 
+def catalogue_rollups() -> dict[str, str]:
+    """How each metric behaves above its grain, from metrics/metrics.yaml (default: mean)."""
+    from metrics import build as metrics_build
+
+    return {m["name"]: m.get("rollup", "mean") for m in metrics_build.load()["metrics"]}
+
+
+AGGREGATE_NOTE = (
+    "Unweighted mean of the country values: not an official EU aggregate, not weighted by "
+    "population or spend. Say so in the answer."
+)
+
+
 @dataclass
 class Tools:
     source: Source
+    rollups: dict[str, str] | None = None
 
     # --- tool 1 -----------------------------------------------------------------
     def list_metrics(self) -> dict:
@@ -46,6 +60,8 @@ class Tools:
                 "If no metric answers the question, say so. Never compute a new formula.",
                 "Say when a metric is experimental.",
                 "Judge a value only with the alert levels the tools return, never your own.",
+                "Averages across countries only through `aggregate`, which applies the catalogue.",
+                "If the question does not say which country or period, ask before answering.",
             ],
             "source": SOURCE_NOTE,
         }
@@ -76,6 +92,36 @@ class Tools:
         rows.sort(key=lambda r: r["value"], reverse=bool(highest_first))
         return self._answer(m, rows[: int(top)]) | {
             "ranked_by": "highest" if highest_first else "lowest"
+        }
+
+    # --- tool 4 -----------------------------------------------------------------
+    def aggregate(self, metric: str, year: int, countries: list[str] | None = None) -> dict:
+        """The only aggregation allowed: the one the catalogue defines for the metric."""
+        m = self._metric(metric)
+        (y,) = self._years([year])
+        rollup = (self.rollups if self.rollups is not None else catalogue_rollups()).get(
+            m["name"], "mean"
+        )
+        if rollup == "none":
+            raise ToolError(
+                f"'{m['label']}' has no aggregate across countries in the catalogue: it is only "
+                "meaningful per country and year. Do not average it; give country values instead."
+            )
+        iso = self._countries(countries)
+        values = [
+            r["value"] for r in self.source.values(m["name"], iso, [y]) if r["value"] is not None
+        ]
+        if not values:
+            raise ToolError("No published values for this selection. Say so; do not estimate.")
+        return {
+            "metric": m["name"],
+            "label": m["label"],
+            "unit": m["unit"],
+            "year": y,
+            "value": _round(sum(values) / len(values)),
+            "countries": len(values),
+            "aggregation": AGGREGATE_NOTE,
+            "source": SOURCE_NOTE,
         }
 
     # --- checks -----------------------------------------------------------------
