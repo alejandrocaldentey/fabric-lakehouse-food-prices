@@ -158,6 +158,35 @@ def compare(con, run: Executor, pairs: list[tuple[str, int]] | None = None) -> l
     return out
 
 
+def own_request_id(headers) -> str | None:
+    """Id of the refresh this run started: last segment of Location, else x-ms-request-id.
+
+    Direct Lake can start its own automatic refresh at the same time. Following
+    "the latest refresh" then reads someone else's, which is how a cancelled
+    automatic refresh made a good load fail (7 and 18 Dec 2026).
+    """
+    location = headers.get("Location") or headers.get("location")
+    if location:
+        return location.rstrip("/").rsplit("/", 1)[-1]
+    return headers.get("x-ms-request-id")
+
+
+def refresh_outcome(history: list[dict], request_id: str | None) -> tuple[str, str]:
+    """Return ("ok" | "failed" | "pending", detail) for our own refresh in the history."""
+    if request_id is None:  # old API without an id: fall back to the latest entry
+        entries = history[:1]
+    else:
+        entries = [h for h in history if h.get("requestId") == request_id]
+    if not entries:
+        return "pending", ""
+    status = entries[0].get("status")
+    if status == "Completed":
+        return "ok", ""
+    if status in ("Failed", "Cancelled", "Disabled"):
+        return "failed", str(entries[0].get("serviceExceptionJson") or status)
+    return "pending", ""
+
+
 class PowerBI:  # pragma: no cover - needs Entra ID and a deployed model
     def __init__(self, workspace: str, model: str = MODEL_NAME):
         import requests
@@ -184,15 +213,18 @@ class PowerBI:  # pragma: no cover - needs Entra ID and a deployed model
         import time
 
         base = f"{POWER_BI_API}/groups/{self.group}/datasets/{self.dataset}/refreshes"
-        self.http.post(base, json={"type": "full"}, timeout=60).raise_for_status()
+        resp = self.http.post(base, json={"type": "full"}, timeout=60)
+        resp.raise_for_status()
+        request_id = own_request_id(resp.headers)
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             time.sleep(10)
-            last = self.http.get(base + "?$top=1", timeout=60).json()["value"][0]
-            if last["status"] == "Completed":
+            history = self.http.get(base + "?$top=10", timeout=60).json()["value"]
+            outcome, detail = refresh_outcome(history, request_id)
+            if outcome == "ok":
                 return
-            if last["status"] == "Failed":
-                raise SystemExit(f"model refresh failed: {last.get('serviceExceptionJson')}")
+            if outcome == "failed":
+                raise SystemExit(f"model refresh failed: {detail}")
         raise SystemExit("model refresh did not finish in time")
 
     def run(self, dax: str) -> list[Row]:
