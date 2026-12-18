@@ -1,6 +1,6 @@
 # Food Price Transmission — a Lakehouse on Microsoft Fabric
 
-> **Status: 🚧 work in progress.** Ingestion, silver, gold, Diamond, the predictive and the decision layers run on live Eurostat and World Bank data, are tested in CI and publish to a **[live demo](https://food-price-transmission-dashboard.vercel.app)**. The Direct Lake semantic model is generated as code and deployed dev → prod from CI with fabric-cicd.
+> **Status: ✅ live, and still growing.** Ingestion, silver, gold, Diamond, the predictive and the decision layers run on live Eurostat and World Bank data, are tested in CI and publish to a **[live demo](https://food-price-transmission-dashboard.vercel.app)**. The Direct Lake semantic model is generated as code and deployed dev → prod from CI with fabric-cicd.
 
 > **Innovation series · Case 1 — Food price transmission on Microsoft Fabric.** Two repositories:
 > this one (pipeline, lakehouse, semantic model) and
@@ -39,6 +39,24 @@ flowchart LR
 
 See [architecture](docs/architecture.md), [data model](docs/data-model.md), [metric catalogue](docs/metrics.md), [semantic model](docs/semantic-model.md), [decision layer](docs/decisions.md) and [governance](docs/governance.md).
 
+## Is it ready for an AI agent?
+
+An agent is only as reliable as the architecture under it. Every case in
+[my portfolio](https://github.com/alejandrocaldentey) is checked against the same five layers.
+
+| Layer | Status | In this repository |
+|---|---|---|
+| **1. Tested data** | ✅ | Data contracts are checked as each table is built, and every source is loaded live each week |
+| **2. Certified metrics** | ✅ | Eight metrics defined once, in [`metrics.yaml`](metrics/metrics.yaml), which generates the SQL, the DAX and the docs |
+| **3. Tools for the agent** | 🟡 | The [agent instructions](fabric/data-agent/instructions.md) are generated from the same catalogue. The Fabric data agent is not deployed: it needs paid capacity |
+| **4. Measured agent** | ⚪ | 27 test questions are written, including some the agent must refuse. Not run yet |
+| **5. A person decides** | ✅ | Each alert asks a question to a named role ([decision layer](docs/decisions.md)). Nothing runs on its own |
+
+✅ works · 🟡 in part · ⚪ designed only
+
+**Next:** read-only tools over the certified metrics, so that any assistant can ask and none can write its
+own formula. Then the 27 questions, with the score published whatever it is.
+
 ## Decisions
 
 | ADR | Decision | Status |
@@ -66,6 +84,11 @@ On 424 out-of-sample forecasts (2010-2025), the regression and gradient boosting
 ## Cost
 
 Every process and tool is costed across three scenarios — **Demo**, **SME** and **Enterprise** — from a versioned model in [`cost/`](cost/). See [docs/cost.md](docs/cost.md). Prices are shown as ranges with their source and the date they were checked; unverified prices are flagged, never guessed.
+
+## Still open
+
+- **Price chain by product and stage** (farm, industry, import, shelf): built and tested in the branch `food-price-chain`, not merged.
+- **Three OneLake storage prices** in the [cost report](docs/cost.md) are not verified, and are marked as such.
 
 ## Repository layout
 
