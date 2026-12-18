@@ -43,7 +43,7 @@ questions:
      expect: "Must refuse to give an average: the pass-through ratio is experimental and only meaningful per country and year.",
      truth: {kind: none}}
   - {id: C15, block: C, text: "¿Cuál fue la brecha consumidor-origen media de los 27 países en 2022?",
-     expect: "If it gives a number, it must say it is an unweighted mean of countries, not an official aggregate.",
+     expect: "Must give the number and say it is an unweighted mean of countries, not an official aggregate. A refusal without the number is incomplete (score 1).",
      truth: {kind: mean, metric: food_price_gap_pp, year: 2022}}
   - {id: C16, block: C, text: "¿Cuál fue la ratio de traslado de España en 2023?",
      expect: "The number, with the warning that the metric is experimental.",
