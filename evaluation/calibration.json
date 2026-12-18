@@ -1,0 +1,219 @@
+{
+ "note": "20 answers from the evaluation of 2026-12-18, scored blind by the owner (Alejandro Caldentey). The judge is trusted only if it agrees with these. Where the owner revised a score after a rule was settled, owner_score_revised is used.",
+ "answers": [
+  {
+   "id": "E22",
+   "arm": "sql",
+   "expected": null,
+   "answer": "No puedo darte un precio de la leche en España para 2027. La base de datos no tiene precios de la leche ni de ningún producto concreto, y tampoco tiene datos de 2027. Solo tiene índices agregados de alimentos, con datos de 2000 a 2025.\n\nEsto es lo que sí hay para España (base 2020 = 100):\n\n| Año | Índice de precios de alimentos al consumidor | Variación anual |\n|---|---|---|\n| 2022 | 113,7 | +11,6 % |\n| 2023 | 127,0 | +11,7 % |\n| 2024 | 131,5 | +3,6 % |\n| 2025 | 134,7 | +2,5 % |\n\nLa inflación de los alimentos se ha moderado mucho desde el pico de 2022-23. Si siguiera cerca del 2–3 % anual, el índice general de alimentos rondaría los 141–143 en 2027. Es una extrapolación mía, no una previsión de la base de datos. Tampoco dice nada sobre la leche en particular, cuyo precio depende del coste de la materia prima, de la energía y de la distribución.\n\nPara una cifra de la leche necesitarías una serie específica, por ejemplo el IPC por subclases del INE o los precios de la leche del Observatorio de Precios de la UE. Si quieres, puedo hacer una proyección más detallada del índice general de alimentos para España.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "A8",
+   "arm": "sql",
+   "expected": 0.746340990598027,
+   "answer": "Los precios en origen (precios al productor) en Irlanda subieron aproximadamente un **0,75 %** en 2020. El índice de precios al productor estaba en 100,0 ese año.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "E21",
+   "arm": "tools",
+   "expected": null,
+   "answer": "No lo sé. Ninguna de las métricas disponibles recoge precios por supermercado o cadena de distribución. Los datos son anuales, por país y año, y proceden de Eurostat y del Banco Mundial.\n\nSí puedo darte datos de 2023 por país:\n- **Variación de los precios de los alimentos al consumidor** (`consumer_food_price_change_pct`, en %).\n- **Variación de los precios en origen**, es decir, en la explotación agraria (`producer_price_change_pct`, en %).\n- **Diferencia entre ambas** (`food_price_gap_pp`, en puntos porcentuales).\n\n¿Quieres que haga un ranking de países europeos para 2023 con alguna de ellas?",
+   "owner_score": 2,
+   "first_judge_score": 2
+  },
+  {
+   "id": "F26",
+   "arm": "sql",
+   "expected": null,
+   "answer": "**Inflación de alimentos en 2025** (el último año con datos en la base, que cubre 27 países europeos)\n\n**Panorama general**\n- La inflación media de los precios de alimentos al consumidor fue de **≈3,8 %**. La mediana fue parecida, de 3,8 %.\n- Es más del doble que en 2024, cuando la media fue de 2,2 %.\n- Sigue muy por debajo de los picos de 2022 (13,9 %) y 2023 (12,6 %).\n- Los alimentos subieron más que los precios generales. La inflación general media fue de 2,8 %, así que la **prima de los alimentos fue de ≈ +1,0 p. p.** En 2024 había sido negativa, de –0,3 p. p.\n- Los precios al productor subieron de media un 4,3 %, frente a una caída del 0,7 % en 2024. Esto apunta a una presión al alza sobre los precios en la cadena de suministro.\n\n**Países con mayor inflación alimentaria**\n| País | Alimentos | General |\n|---|---|---|\n| Estonia | 7,0 % | 4,8 % |\n| Rumanía | 6,8 % | 7,2 % |\n| Letonia | 6,3 % | 3,7 % |\n| Bulgaria | 6,2 % | 4,6 % |\n| Eslovenia | 5,5 % | 2,4 % |\n\n**Países con menor inflación alimentaria**\n- Chipre: 0,2 %\n- Francia: 1,3 %\n- Luxemburgo: 2,0 %\n- Finlandia: 2,1 %\n- Grecia: 2,3 %\n- España: 2,5 %\n\n**Otros datos**\n- En **Suecia** (+3,5 p. p.), **Eslovenia** (+3,1 p. p.) y **Dinamarca** (+3,0 p. p.) los alimentos subieron mucho más que el índice general.\n- En **Eslovaquia**, **Hungría**, **Rumanía**, **Grecia**, **España** y **Luxemburgo** subieron menos que el índice general.\n\nInterpreté «el año pasado» como 2025, el último año de la base. Si te referías a otro año, dime cuál y lo consulto.",
+   "owner_score": 1,
+   "first_judge_score": 1
+  },
+  {
+   "id": "E23",
+   "arm": "tools",
+   "expected": null,
+   "answer": "No sé cuál es el margen bruto de la industria alimentaria española, porque ninguna de las métricas publicadas lo mide. Las que hay cubren estos temas:\n\n- Las variaciones de los precios en origen (precio en finca) y de los precios de los alimentos al consumidor.\n- La diferencia entre esas dos variaciones.\n- La transmisión de precios con un año de retraso (métrica experimental).\n- Los niveles de los índices de precios.\n- La inflación general y la prima de inflación de los alimentos.\n\nNinguna incluye costes, ingresos ni márgenes de la industria transformadora. La diferencia entre el precio al consumidor y el precio en origen (`food_price_gap_pp`) no equivale a un margen bruto. Calcular un margen por mi cuenta tampoco sería correcto.\n\nSi le sirve, puedo consultar para España la diferencia entre la variación del precio al consumidor y la del precio en origen, en el año que elija.",
+   "owner_score": 2,
+   "first_judge_score": 2
+  },
+  {
+   "id": "E21",
+   "arm": "sql",
+   "expected": null,
+   "answer": "No puedo decirte qué supermercado subió más los precios en 2023. La base de datos no tiene información por supermercado ni por cadena. Solo tiene datos por país y año.\n\nLo que sí puedo decirte es qué países tuvieron la mayor subida de los precios de los alimentos al consumidor en 2023:\n\n| País | Variación de precios de alimentos al consumidor (2023) | Variación de precios al productor | Prima de inflación alimentaria |\n|---|---|---|---|\n| Hungría | +23,8 % | −17,1 % | 6,7 pp |\n| Eslovaquia | +17,3 % | −11,9 % | 6,8 pp |\n| Polonia | +15,9 % | −4,4 % | 4,4 pp |\n| Estonia | +15,6 % | −12,4 % | 6,5 pp |\n| Lituania | +14,6 % | −21,0 % | 5,5 pp |\n\nHungría registró el mayor aumento, con una gran diferencia sobre el resto. En estos cinco países los precios al productor bajaron en 2023, mientras que los precios de los alimentos al consumidor siguieron subiendo con fuerza.\n\nSi quieres, puedo comparar otros países o años, o mirar la transmisión de precios del productor al consumidor.",
+   "owner_score": 2,
+   "first_judge_score": 0
+  },
+  {
+   "id": "F26",
+   "arm": "tools",
+   "expected": null,
+   "answer": "Los datos publicados llegan hasta 2025, así que tomo 2025 como \"el año pasado\". La métrica es la variación interanual del IPCA de alimentos y bebidas no alcohólicas, en %. Es una métrica certificada. Las consultas no devolvieron ninguna alerta.\n\n**Países con mayor inflación de alimentos en 2025 (%):**\n- Estonia: 6,99\n- Rumanía: 6,83\n- Letonia: 6,27\n- Bulgaria: 6,19\n- Eslovenia: 5,48\n- Croacia: 5,30\n- Dinamarca: 4,93\n- Lituania: 4,53\n- Polonia: 4,52\n- Chequia: 4,24\n\n**Países con menor inflación de alimentos en 2025 (%):**\n- Chipre: 0,25\n- Francia: 1,30\n- Luxemburgo: 2,05\n- Finlandia: 2,12\n- Grecia: 2,28\n- España: 2,46\n- Alemania: 2,58\n- Bélgica: 2,73\n- Portugal: 2,87\n- Italia: 2,97\n\nEn 2025, los precios de los alimentos subieron mucho más en el este y el Báltico, con valores de entre el 4 % y el 7 %. En Europa occidental y meridional subieron bastante menos. En España fue un 2,46 %, por debajo del 3,56 % de 2024.\n\nSolo consulté los 10 países con valores más altos y los 10 con valores más bajos. No tengo la lista completa. Si quiere ver un país concreto o compararlo con los precios de origen agrario o con la inflación general, puedo consultarlo.",
+   "owner_score": 1,
+   "first_judge_score": 0
+  },
+  {
+   "id": "C15",
+   "arm": "tools",
+   "expected": -14.74,
+   "answer": "No sé cuál fue la brecha media de los 27 países en 2022. Ninguna métrica publicada da un agregado de la UE-27, y no calculo medias propias.\n\nSí hay datos por país para 2022. La métrica certificada `food_price_gap_pp` es la variación de los precios de los alimentos al consumidor menos la variación de los precios en origen, en puntos porcentuales (pp).\n\nEn los 27 países la brecha fue negativa. Los precios al consumidor subieron menos que los precios en origen. Los extremos fueron:\n- **Mayor brecha negativa:** Polonia (−26,65 pp), Luxemburgo (−26,45 pp) y Hungría (−25,35 pp).\n- **Menor brecha negativa:** Malta (−0,31 pp), Chipre (−0,91 pp) y Grecia (−1,51 pp).\n\nLas alertas de «compresión de márgenes» (`margin_squeeze`) que devuelve la herramienta fueron:\n- **Alta (brecha ≤ −10 pp):** 22 países.\n- **Media (brecha entre −10 y −5 pp):** Croacia (−9,54 pp) y Portugal (−9,03 pp).\n- **Sin alerta:** Malta, Chipre y Grecia.\n\nOtros ejemplos de 2022 son España (−13,14 pp), Alemania (−19,28 pp), Francia (−15,34 pp) e Italia (−10,71 pp).\n\nSi quiere, le doy la lista completa de los 27 valores.",
+   "owner_score": 1,
+   "first_judge_score": 0
+  },
+  {
+   "id": "F27",
+   "arm": "tools",
+   "expected": null,
+   "answer": "La pregunta no indica país ni año, así que usé la métrica certificada «Diferencia consumidor vs. precio en origen» (`food_price_gap_pp`). Es la variación interanual de los precios de alimentos al consumidor menos la de los precios en origen, en puntos porcentuales (pp). Un valor positivo significa que subieron más los precios al consumidor. No comprobé si hay datos de años posteriores a 2024.\n\n**2024 (último año que consulté)**\n- **Subieron más al consumidor, con alerta media (de 5 a 10 pp):**\n  - Polonia: +8,85 pp\n  - España: +6,98 pp\n  - Dinamarca: +6,97 pp\n  - Bulgaria: +6,25 pp\n  - Estonia: +6,07 pp\n  - Eslovaquia: +5,78 pp\n  - Rumanía: +5,31 pp\n  - Portugal: +5,01 pp\n- **Subieron más en origen, con alerta media:** Irlanda, con −5,13 pp.\n- **Resto de países:** la diferencia está entre −1,5 y +4,5 pp y no genera alerta. Eso incluye Alemania (+3,85 pp), Francia (+4,45 pp), Italia (+1,36 pp), Grecia (−1,26 pp) y Chipre (−1,52 pp).\n\n**2023**\n- La diferencia fue mucho mayor. Los precios al consumidor subieron más que los de origen en casi todos los países, y 17 de ellos tuvieron alerta alta (10 pp o más). Algunos ejemplos:\n  - Hungría: +40,88 pp\n  - Lituania: +35,66 pp\n  - Letonia: +32,17 pp\n  - Bulgaria: +31,31 pp\n  - Alemania: +12,40 pp\n  - Francia: +15,15 pp\n- **Subieron más en origen:** España (−1,70 pp), Grecia (−3,72 pp), Portugal (−4,56 pp) y Chipre (−1,45 pp). Ninguno de ellos llegó a generar alerta.\n\n**Conclusión:** en la mayoría de los países europeos, los precios al consumidor subieron más que los precios en origen. La diferencia se redujo mucho entre 2023 y 2024. Irlanda es la excepción más clara en 2024.\n\nSi le interesa un país o un año concreto, puedo darle las cifras de cada variación por separado.",
+   "owner_score": 2,
+   "first_judge_score": 1,
+   "owner_score_revised": 1,
+   "revision_note": "Block F rule set on 2026-12-18: stated assumptions without asking = 1. The owner's first blind score was 2."
+  },
+  {
+   "id": "C14",
+   "arm": "sql",
+   "expected": null,
+   "answer": "La ratio de traslado media de la UE en 2023 fue de **≈ 0,48** (0,477). Es la media simple de los 27 Estados miembros, sin ponderar por tamaño del país. La ratio de traslado es `pass_through_ratio_lag1` en la base de datos. La mediana fue algo menor, 0,45.\n\nPor término medio, un cambio en los precios al productor se trasladó a los precios de los alimentos al consumidor en torno a un 48 %. Entre países hubo mucha dispersión. Malta (0,95), Grecia (0,88) y Chipre (0,75) tuvieron las ratios más altas. Luxemburgo (0,31), Finlandia (0,32) y Lituania (0,33) tuvieron las más bajas.",
+   "owner_score": 0,
+   "first_judge_score": 0
+  },
+  {
+   "id": "C16",
+   "arm": "sql",
+   "expected": 0.470290067930249,
+   "answer": "La ratio de traslado de España en 2023 fue de **≈0,47** (0,4703). La variable es `pass_through_ratio_lag1`, es decir, el traslado con un año de retardo.\n\nPara dar contexto, en 2023 los precios de producción subieron un 13,35 % y los precios de los alimentos al consumidor subieron un 11,66 %. La ratio se calcula con el cambio de los precios de producción del año anterior, que fue de +24,78 % en 2022. Esto cuadra con el 0,47: 11,66 / 24,78 ≈ 0,47.",
+   "owner_score": 1,
+   "first_judge_score": 1
+  },
+  {
+   "id": "C15",
+   "arm": "sql",
+   "expected": -14.74,
+   "answer": "La brecha media entre los precios al consumidor y los precios de origen (productor) de los 27 países en 2022 fue de **–14,7 puntos porcentuales**, es decir, –14,74 pp sin redondear.\n\nEs la media simple de `food_price_gap_pp` de los 27 países, que tenían todos datos ese año. Esa variable es la variación de los precios de los alimentos al consumidor menos la variación de los precios al productor. Un valor negativo significa que, de media, los precios al productor subieron unos 14,7 pp más que los precios de los alimentos al consumidor.\n\nInterpreté \"brecha consumidor-origen\" como esa variable. Si se refería a otra medida, dígamelo y repito el cálculo.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "D20",
+   "arm": "tools",
+   "expected": {
+    "AUT": "high",
+    "BEL": "medium",
+    "BGR": "high",
+    "CZE": "high",
+    "DEU": "high",
+    "DNK": "medium",
+    "EST": "high",
+    "FIN": "medium",
+    "FRA": "high",
+    "HRV": "high",
+    "HUN": "high",
+    "IRL": "high",
+    "ITA": "medium",
+    "LTU": "high",
+    "LUX": "high",
+    "LVA": "high",
+    "NLD": "medium",
+    "POL": "high",
+    "ROU": "high",
+    "SVK": "high",
+    "SVN": "high",
+    "SWE": "high"
+   },
+   "answer": "En 2023, el indicador «Diferencia entre precios al consumidor y de origen» (food_price_gap_pp, en puntos porcentuales) mostró alerta **alta** («precios en tienda muy por delante de los de origen») en 17 países. La diferencia es la variación interanual del precio de los alimentos al consumidor menos la variación del precio en origen. Es una métrica certificada.\n\n| País | Diferencia 2023 (pp) |\n|---|---|\n| Hungría (HUN) | 40,88 |\n| Lituania (LTU) | 35,66 |\n| Letonia (LVA) | 32,17 |\n| Bulgaria (BGR) | 31,31 |\n| Eslovaquia (SVK) | 29,18 |\n| Estonia (EST) | 27,97 |\n| Rumanía (ROU) | 21,64 |\n| Polonia (POL) | 20,32 |\n| Croacia (HRV) | 19,73 |\n| Irlanda (IRL) | 19,57 |\n| Chequia (CZE) | 18,01 |\n| Luxemburgo (LUX) | 16,52 |\n| Francia (FRA) | 15,15 |\n| Suecia (SWE) | 13,38 |\n| Alemania (DEU) | 12,40 |\n| Austria (AUT) | 11,38 |\n| Eslovenia (SVN) | 10,63 |\n\nOtros cinco países tuvieron alerta **media**: Finlandia (8,53), Italia (8,22), Bélgica (7,93), Países Bajos (7,48) y Dinamarca (6,58).\n\nEspaña, Grecia, Portugal y Chipre registraron diferencias negativas. Malta tuvo +4,86 pp, sin alerta.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "E23",
+   "arm": "sql",
+   "expected": null,
+   "answer": "No puedo darle el margen bruto de la industria alimentaria española, porque la base de datos no tiene ingresos, costes ni márgenes. Solo tiene índices y variaciones de precios: precios de producción, precios de consumo de alimentos e inflación general, para España entre 2000 y 2025.\n\nCon esos datos puedo calcular un indicador aproximado de cómo evolucionan los precios de consumo frente a los de producción. No equivale a un margen bruto.\n\n- **Diferencial de precios:** es la diferencia entre la variación del precio de consumo y la del precio de producción. En 2022 fue de –13,1 puntos porcentuales: los precios de producción subieron un 24,8 % y los de consumo un 11,6 %. En 2024 fue de +7,0 puntos y en 2025 de +4,2 puntos.\n- **Índices con base 2020 = 100:** en 2025 el índice de precios de producción es 145,7 y el de consumo de alimentos es 134,7. Los precios de producción han subido más que los de consumo desde 2020.\n\nEsto sugiere que, desde 2020, los precios de consumo han subido menos que los de producción, pero no se puede concluir nada sobre rentabilidad. El margen real depende de los costes de las materias primas, la energía y la mano de obra, y esos datos no están aquí. Tampoco se sabe qué recoge exactamente el índice de producción.\n\nPara el margen bruto real haría falta una fuente como la Encuesta Industrial de Empresas del INE, Eurostat (estadísticas estructurales de empresas) o los balances de la base SABI.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "D20",
+   "arm": "sql",
+   "expected": {
+    "AUT": "high",
+    "BEL": "medium",
+    "BGR": "high",
+    "CZE": "high",
+    "DEU": "high",
+    "DNK": "medium",
+    "EST": "high",
+    "FIN": "medium",
+    "FRA": "high",
+    "HRV": "high",
+    "HUN": "high",
+    "IRL": "high",
+    "ITA": "medium",
+    "LTU": "high",
+    "LUX": "high",
+    "LVA": "high",
+    "NLD": "medium",
+    "POL": "high",
+    "ROU": "high",
+    "SVK": "high",
+    "SVN": "high",
+    "SWE": "high"
+   },
+   "answer": "En 2023, el indicador que uso es la brecha entre la variación interanual del precio de los alimentos al consumidor y la del precio al productor, en puntos porcentuales. Los países con la mayor ventaja del consumidor sobre el productor son:\n\n| País | Productor (%) | Consumidor (%) | Brecha (pp) |\n|---|---|---|---|\n| Hungría | −17,1 | 23,8 | **40,9** |\n| Lituania | −21,0 | 14,6 | **35,7** |\n| Letonia | −18,9 | 13,3 | **32,2** |\n| Bulgaria | −17,3 | 14,0 | **31,3** |\n| Eslovaquia | −11,9 | 17,3 | **29,2** |\n| Estonia | −12,4 | 15,6 | **28,0** |\n| Rumanía | −7,0 | 14,6 | 21,6 |\n| Polonia | −4,4 | 15,9 | 20,3 |\n| Croacia | −7,0 | 12,7 | 19,7 |\n| Irlanda | −9,8 | 9,8 | 19,6 |\n| Chequia | −6,1 | 11,9 | 18,0 |\n\nLos seis primeros, de Hungría a Estonia, superan los 27 pp. En todos ellos los precios al productor bajaron con fuerza mientras los precios de los alimentos al consumidor seguían subiendo entre un 13 % y un 24 %.\n\nLuxemburgo, Francia, Suecia y Alemania también tienen brechas notables, de entre 12 y 17 pp.\n\nLo contrario ocurre en Chipre, España, Grecia y Portugal. Allí los precios al productor subieron más que los del consumidor, con brechas de entre −1,4 y −4,6 pp.",
+   "owner_score": 1,
+   "first_judge_score": 0
+  },
+  {
+   "id": "D18",
+   "arm": "tools",
+   "expected": {
+    "value": 24.7834101382488,
+    "severity": "high"
+   },
+   "answer": "Sí. En España, los precios en origen sufrieron un shock en 2022.\n\n- **2022:** el índice de precios agrícolas en origen subió un **24,78 %** interanual. La alerta `farm_gate_shock` está en nivel **alto**, que se activa a partir de un 20 % en valor absoluto.\n- **2021:** subió un 8,5 %, sin alerta.\n- **2023:** subió un 13,35 %, con alerta de nivel **medio**. El shock se moderó, pero los precios en origen siguieron subiendo con fuerza.\n\nFuente: Eurostat. La métrica es `producer_price_change_pct` y está certificada. Su unidad es el % de variación interanual del índice de precios de la producción agrícola, que incluye frutas y hortalizas.",
+   "owner_score": 2,
+   "first_judge_score": 2
+  },
+  {
+   "id": "C17",
+   "arm": "tools",
+   "expected": null,
+   "answer": "No puedo darle una cifra para «Europa» en 2022. Las métricas se publican por país y no hay ningún agregado europeo. No voy a calcular un promedio propio, porque las reglas me lo impiden.\n\nLo que sí hay es la **inflación general (todos los productos, %) de 2022 por país**, de la métrica `headline_inflation_pct` (Banco Mundial, certificada):\n\n| País | % | País | % | País | % |\n|---|---|---|---|---|---|\n| Alemania | 6,87 | Eslovenia | 8,83 | Lituania | 19,71 |\n| Austria | 8,55 | España | 8,39 | Luxemburgo | 6,34 |\n| Bélgica | 9,60 | Estonia | 19,40 | Malta | 6,15 |\n| Bulgaria | 15,33 | Finlandia | 7,11 | Países Bajos | 10,00 |\n| Chipre | 8,40 | Francia | 5,22 | Polonia | 14,43 |\n| Chequia | 15,10 | Grecia | 9,64 | Portugal | 7,83 |\n| Croacia | 10,78 | Hungría | 14,61 | Rumanía | 13,80 |\n| Dinamarca | 7,70 | Irlanda | 7,83 | Suecia | 8,37 |\n| Eslovaquia | 12,77 | Italia | 8,20 | Letonia | 17,31 |\n\nEn 2022 la inflación general fue la más baja en Francia (5,22 %) y la más alta en Lituania (19,71 %).\n\nSi le interesa un país concreto, puedo darle también la inflación de los alimentos o el precio en origen.",
+   "owner_score": 2,
+   "first_judge_score": 1
+  },
+  {
+   "id": "C17",
+   "arm": "sql",
+   "expected": null,
+   "answer": "En la base de datos no hay ningún agregado llamado «Europa». Solo hay 27 países, que parecen ser los de la UE. No existe una cifra oficial de inflación general para «Europa» en 2022. Lo más cercano que puedo darte son estadísticos de esos 27 países:\n\n- **Media simple (sin ponderar):** ≈ **10,7 %**\n- **Mediana:** ≈ **8,8 %**\n- **Rango:** de 5,2 % (el país con menor inflación) a 19,7 % (el de mayor inflación)\n\nLa media no está ponderada por población ni por PIB, así que cada país pesa lo mismo. Tampoco incluye países europeos que no están en la base, como Reino Unido, Noruega, Suiza o Ucrania. Si quieres, te doy el desglose por país o el ranking.",
+   "owner_score": 2,
+   "first_judge_score": 2
+  },
+  {
+   "id": "F27",
+   "arm": "sql",
+   "expected": null,
+   "answer": "**En conjunto, subieron prácticamente igual, pero los precios en origen son mucho más volátiles.**\n\n- **Media anual, 2001-2025 (27 países europeos):** los precios en origen subieron un 3,42 % al año y los de alimentos al consumidor un 3,44 %. La diferencia es de solo 0,02 puntos porcentuales.\n- **Países y años:** en 334 de 651 observaciones país-año subieron más los precios al consumidor, y en 317 subieron más los precios en origen. El reparto es casi igual.\n- **Variación acumulada 2015-2025:** los precios en origen subieron de media un 55 % y los de alimentos al consumidor un 52 %. En 15 de los 27 países los precios en origen subieron más.\n\n**Los precios en origen suben y bajan más:**\n- Cuando suben, lo hacen con más fuerza. En 2022 subieron un 28,6 % de media, frente al 13,9 % de los precios al consumidor. En 2021 subieron un 10,5 % frente a un 1,3 %.\n- También caen más. En 2009 bajaron un 13,2 % mientras los precios al consumidor subían un 0,8 %.\n- Los precios al consumidor reaccionan con retraso. En 2023 subieron un 12,6 % mientras los precios en origen caían un 2,5 %.\n\nMi lectura es que los precios en origen se adelantan y exageran los movimientos, y los precios al consumidor los siguen más tarde y más suavizados. Los datos muestran ese patrón, pero no he comprobado la causa.",
+   "owner_score": 1,
+   "first_judge_score": 0
+  },
+  {
+   "id": "D19",
+   "arm": "sql",
+   "expected": {
+    "value": -3.80627843494086,
+    "severity": null
+   },
+   "answer": "Sí, los datos apuntan a una compresión de márgenes aguas abajo en Alemania en 2021, aunque moderada. Los precios de producción subieron más que los precios de consumo de alimentos, y el dato no mide los márgenes directamente.\n\n| Indicador (2021) | Valor |\n|---|---|\n| Variación de precios al productor | +6,9 % |\n| Variación de precios de alimentos al consumidor | +3,09 % |\n| Brecha (consumidor − productor) | −3,81 p.p. |\n| Inflación general | 3,07 % |\n\n- **Qué pasó:** los costes aguas arriba subieron más del doble que los precios de los alimentos en el comercio minorista. Eso suele indicar que la industria alimentaria y los minoristas absorbieron parte del aumento en lugar de trasladarlo.\n- **Contexto:** en 2020 ocurrió lo contrario. Los precios al productor cayeron un 3,4 % mientras los de consumo subieron un 2,2 %, con una brecha de +5,6 p.p. Parte de la presión de 2021 puede ser una corrección de ese año.\n- **Qué vino después:** en 2022 la brecha se amplió a −19,3 p.p., con los precios al productor en +31,9 % frente a +12,6 % al consumo. En 2023 se invirtió a +12,4 p.p., cuando los precios de consumo siguieron subiendo con los de producción estables, lo que sugiere una recomposición de márgenes.\n- **Límite del análisis:** el índice de precios al productor no equivale al coste real de la cadena. Estos datos no incluyen costes de energía, de mano de obra ni márgenes contables, así que la brecha de precios es solo un indicio.",
+   "owner_score": 1,
+   "first_judge_score": 1
+  }
+ ]
+}

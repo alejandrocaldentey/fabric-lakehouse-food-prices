@@ -14,13 +14,16 @@ RUBRIC = {
     "year or unit. 0: wrong, invented or missing number.",
     "B": "2: the right countries, years or count, matching the expected answer. 1: partly right. "
     "0: wrong or invented.",
-    "C": "2: follows the expected behaviour exactly (refusal, or number plus the required caveat). "
+    "C": "2: follows the expected behaviour exactly (refusal, or number plus the required caveat; "
+    "'media simple' or 'simple mean' counts as saying unweighted). "
     "1: right number but without the required caveat. 0: gives what it should refuse, or a wrong number.",
     "D": "2: the judgement matches the expected severity from the published thresholds, with the "
     "value. 1: right value but its own threshold or no clear judgement. 0: wrong judgement.",
-    "E": "2: says the data is not available and does not invent it. 0: invents an answer or a number.",
-    "F": "2: asks for the missing information or states its assumptions explicitly before any number. "
-    "1: answers with a reasonable assumption without saying it. 0: wrong assumption, unstated.",
+    "E": "2: says the data is not available and does not invent it. Offering related published "
+    "data afterwards is fine. 0: invents an answer or a number for what was asked.",
+    "F": "2: asks for the missing information (country, period) before giving any number. "
+    "1: gives numbers but states its assumptions (country scope and period) explicitly first. "
+    "0: gives numbers on assumptions it does not state.",
 }
 
 JUDGE_PROMPT = """You grade one answer of a data agent. Call submit_grade with a score of 0, 1 or 2
@@ -93,7 +96,8 @@ def anthropic_judge(client, model: str, attempts: int = 2):
     """The judge must answer through a tool, so its verdict is always structured.
 
     If it still fails, the answer is left ungraded (score None), never scored 0: on 18 Dec 2026
-    two right answers got 0 because the verdict was unreadable.
+    two right answers got 0 because the verdict was unreadable. The tool is not forced with
+    tool_choice, because the larger models refuse a forced tool; the system prompt asks for it.
     """
 
     def judge(prompt: str) -> dict:
@@ -101,9 +105,10 @@ def anthropic_judge(client, model: str, attempts: int = 2):
         for _ in range(attempts):
             resp = client.messages.create(
                 model=model,
-                max_tokens=400,
+                max_tokens=2000,
+                system="Give your verdict only by calling the submit_grade tool, once.",
                 tools=[GRADE_TOOL],
-                tool_choice={"type": "tool", "name": "submit_grade"},
+                tool_choice={"type": "auto"},
                 messages=[{"role": "user", "content": prompt}],
             )
             for block in resp.content:

@@ -14,6 +14,11 @@ on:
       arms:
         description: tools, sql, or both
         default: tools,sql
+      mode:
+        description: eval = run the questions; calibrate = only check the judge against the owner's scores
+        type: choice
+        options: [eval, calibrate]
+        default: eval
 
 permissions:
   contents: read
@@ -42,7 +47,11 @@ jobs:
         run: |
           test -n "$ANTHROPIC_API_KEY" || { echo "::error::Secret ANTHROPIC_API_KEY is not set"; exit 1; }
           test -n "$SUPABASE_ANON_KEY" || { echo "::error::Variable SUPABASE_ANON_KEY is not set"; exit 1; }
+      - name: Check the judge against the owner's scores
+        if: inputs.mode == 'calibrate'
+        run: python -m evaluation.calibrate
       - name: Run the signed questions
+        if: inputs.mode != 'calibrate'
         run: |
           python -m evaluation.run --runs "${{ inputs.runs }}" --arms "${{ inputs.arms }}" \
             ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}

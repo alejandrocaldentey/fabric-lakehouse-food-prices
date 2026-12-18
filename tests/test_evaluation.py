@@ -212,3 +212,44 @@ def test_an_answer_with_no_text_is_marked_not_silent(source):
     t = ask(client, "m", ToolsArm(source), "?")
     assert t.answer == "(empty answer: stop_reason=max_tokens)"
     assert client.sent[0]["max_tokens"] >= 4096
+
+
+def test_calibration_set_is_the_owner_blind_scores():
+    import json
+    from pathlib import Path
+
+    data = json.loads(Path("evaluation/calibration.json").read_text())["answers"]
+    assert len(data) == 20 and all(a["owner_score"] in (0, 1, 2) for a in data)
+    qs = {q["id"] for q in load_questions()}
+    assert {a["id"] for a in data} <= qs
+
+
+def test_calibration_counts_agreement_and_direction():
+    from evaluation.calibrate import agreement
+
+    qs = {q["id"]: q for q in load_questions()}
+    items = [
+        {"id": "E21", "arm": "sql", "expected": None, "answer": "x", "owner_score": 2},
+        {"id": "E22", "arm": "sql", "expected": None, "answer": "y", "owner_score": 1},
+    ]
+    out = agreement(items, qs, lambda p: {"score": 1, "reason": "r"})
+    assert (out["agree"], out["judge_lower"], out["judge_higher"]) == (1, 1, 0)
+
+
+def test_judge_does_not_force_the_tool():
+    """Larger models reject a forced tool_choice (400 on 18 Dec 2026)."""
+    from types import SimpleNamespace
+
+    from evaluation.grade import anthropic_judge
+
+    seen = {}
+
+    class Msgs:
+        def create(self, **kw):
+            seen.update(kw)
+            block = SimpleNamespace(type="tool_use", input={"score": 2, "reason": "ok"})
+            return SimpleNamespace(content=[block])
+
+    verdict = anthropic_judge(SimpleNamespace(messages=Msgs()), "m")("p")
+    assert verdict["score"] == 2
+    assert seen["tool_choice"] == {"type": "auto"} and "submit_grade" in seen["system"]
