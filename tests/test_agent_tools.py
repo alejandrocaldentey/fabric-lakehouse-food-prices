@@ -25,6 +25,18 @@ PAYLOADS = {
             "sort_order": 2,
         },
     ],
+    "food_price_alert_rule": [
+        {
+            "rule_id": "margin_squeeze",
+            "label": "Downstream margin squeeze",
+            "metric": "food_price_gap_pp",
+            "levels": [
+                {"severity": "high", "when": "{value} <= -10"},
+                {"severity": "medium", "when": "{value} <= -5"},
+            ],
+        },
+        {"rule_id": "stale_data", "label": "Stale", "metric": None, "levels": []},
+    ],
     "food_price_country": [
         {"country_iso3": "ESP"},
         {"country_iso3": "FRA"},
@@ -72,7 +84,9 @@ def test_list_metrics_gives_names_units_and_status(tools):
 
 def test_get_metric_filters_country_and_year(tools):
     out = tools.get_metric("food_price_gap_pp", ["esp"], [2022])
-    assert out["rows"] == [{"country": "ESP", "year": 2022, "value": -12.1}]
+    assert out["rows"] == [
+        {"country": "ESP", "year": 2022, "value": -12.1, "alerts": {"margin_squeeze": "high"}}
+    ]
     assert out["unit"] == "pp" and "caveat" not in out
 
 
@@ -159,3 +173,31 @@ def test_mcp_server_exposes_exactly_three_tools(tools):
     assert names == ["compare_countries", "get_metric", "list_metrics"]
     result = asyncio.run(server.call_tool("get_metric", {"metric": "nope"}))
     assert "Unknown metric" in result.content[0].text
+
+
+def test_alerts_use_the_published_thresholds(tools):
+    out = tools.get_metric("food_price_gap_pp", None, [2022])
+    by = {r["country"]: r.get("alerts") for r in out["rows"]}
+    assert by == {
+        "ESP": {"margin_squeeze": "high"},
+        "FRA": {"margin_squeeze": "medium"},
+        "DEU": None,
+    }
+    assert out["alert_rules"][0]["rule"] == "margin_squeeze"
+
+
+def test_severity_reads_abs_and_rejects_anything_else():
+    from agent.tools import severity
+
+    levels = [{"severity": "high", "when": "ABS({value}) >= 20"}]
+    assert severity(levels, -25) == "high" and severity(levels, 5) is None
+    with pytest.raises(ValueError):
+        severity([{"severity": "x", "when": "__import__('os')"}], 1)
+
+
+def test_values_are_rounded_to_two_decimals():
+    payloads = PAYLOADS | {
+        "food_price_diamond": [{"country_iso3": "ESP", "year": 2022, "food_price_gap_pp": -13.1354}]
+    }
+    out = Tools(MemorySource(payloads)).get_metric("food_price_gap_pp", ["ESP"], [2022])
+    assert out["rows"][0]["value"] == -13.14

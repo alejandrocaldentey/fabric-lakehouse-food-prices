@@ -7,6 +7,7 @@ unknown metric, country or year comes back as an error the agent must report.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -44,6 +45,7 @@ class Tools:
                 "Values are per country and year. Percent changes are year-on-year.",
                 "If no metric answers the question, say so. Never compute a new formula.",
                 "Say when a metric is experimental.",
+                "Judge a value only with the alert levels the tools return, never your own.",
             ],
             "source": SOURCE_NOTE,
         }
@@ -105,23 +107,53 @@ class Tools:
             raise ToolError("Years must be between 2000 and 2100.")
         return out
 
-    @staticmethod
-    def _answer(m: dict, rows: list[dict]) -> dict:
+    def _answer(self, m: dict, rows: list[dict]) -> dict:
+        rules = [r for r in self.source.rules() if r.get("metric") == m["name"]]
         answer = {
             "metric": m["name"],
             "label": m["label"],
             "unit": m["unit"],
             "status": m["status"],
-            "rows": [
-                {"country": r["country_iso3"], "year": r["year"], "value": r["value"]} for r in rows
-            ],
+            "rows": [_row(r, rules) for r in rows],
             "source": SOURCE_NOTE,
         }
+        if rules:
+            answer["alert_rules"] = [
+                {"rule": r["rule_id"], "label": r["label"], "levels": r["levels"]} for r in rules
+            ]
         if m["status"] != "certified":
             answer["caveat"] = f"'{m['label']}' is {m['status']}: say so in the answer."
         if not rows:
             answer["note"] = "No published values for this selection. Say so; do not estimate."
         return answer
+
+
+_LEVEL = re.compile(r"^\s*(ABS\()?\{value\}\)?\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)\s*$")
+
+
+def severity(levels: list[dict], value: float | None) -> str | None:
+    """First level whose `when` holds, as written in decisions/rules.yaml (ADR 0014). No eval()."""
+    if value is None:
+        return None
+    for level in levels:
+        match = _LEVEL.match(level["when"])
+        if not match:
+            raise ValueError(f"Unsupported threshold: {level['when']!r}")
+        x = abs(value) if match.group(1) else value
+        op, limit = match.group(2), float(match.group(3))
+        if {">=": x >= limit, "<=": x <= limit, ">": x > limit, "<": x < limit}[op]:
+            return level["severity"]
+    return None
+
+
+def _row(r: dict, rules: list[dict]) -> dict:
+    out = {"country": r["country_iso3"], "year": r["year"], "value": _round(r["value"])}
+    fired = {
+        rule["rule_id"]: sev for rule in rules if (sev := severity(rule["levels"], r["value"]))
+    }
+    if fired:
+        out["alerts"] = fired
+    return out
 
 
 def _round(value):
@@ -152,6 +184,12 @@ class RestSource:
     def countries(self) -> list[dict]:
         return self._get("food_price_country", {"select": "*"})
 
+    def rules(self) -> list[dict]:
+        return self._get(
+            "food_price_alert_rule",
+            {"select": "rule_id,label,metric,levels", "metric": "not.is.null"},
+        )
+
     def values(self, metric, countries, years):
         params = {"select": f"country_iso3,year,value:{metric}", "order": "country_iso3,year"}
         if countries:
@@ -178,6 +216,9 @@ class MemorySource:
 
     def countries(self):
         return self.p["food_price_country"]
+
+    def rules(self):
+        return [r for r in self.p.get("food_price_alert_rule", []) if r.get("metric")]
 
     def values(self, metric, countries, years):
         return [
